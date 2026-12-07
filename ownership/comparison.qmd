@@ -88,7 +88,7 @@ div(
   div(
     class = "filter-group",
     tags$label("Number of Players:", style = "font-weight: bold; display: block; margin-bottom: 8px;"),
-    tags$input(type = "number", id = "num-players", value = 5, min = 1, max = 10, step = 1, style = "width: 80px; padding: 6px; border: 1px solid #ced4da; border-radius: 4px;")
+    tags$input(type = "number", id = "num-players", value = 5, min = 1, max = 10, step = 1, style = "width: 80px; padding: 6px; border: 1px solid var(--bf-hairline-strong); border-radius: 8px;")
   ),
   div(
     style = "margin-top: 15px;",
@@ -210,11 +210,11 @@ $$
 
 <style>
 .filter-container {
-  background: #f8f9fa;
+  background: var(--bf-surface);
   padding: 20px;
   border-radius: 8px;
   margin-bottom: 20px;
-  border: 1px solid #dee2e6;
+  border: 1px solid var(--bf-hairline-strong);
 }
 
 .filter-group {
@@ -229,22 +229,22 @@ $$
 
 .position-btn {
   padding: 8px 16px;
-  border: 2px solid #007bff;
-  background: white;
-  color: #007bff;
-  border-radius: 4px;
+  border: 1px solid var(--bf-hairline-strong);
+  background: var(--bf-bg);
+  color: var(--bf-fg);
+  border-radius: 8px;
   cursor: pointer;
   font-weight: 500;
   transition: all 0.2s;
 }
 
 .position-btn:hover {
-  background: #e7f3ff;
+  background: var(--bf-chosen);
 }
 
 .position-btn.active {
-  background: #007bff;
-  color: white;
+  background: var(--bf-red-fill);
+  color: var(--bf-on-red);
 }
 
 .price-buttons {
@@ -255,30 +255,30 @@ $$
 
 .price-btn {
   padding: 8px 16px;
-  border: 2px solid #17a2b8;
-  background: white;
-  color: #17a2b8;
-  border-radius: 4px;
+  border: 1px solid var(--bf-hairline-strong);
+  background: var(--bf-bg);
+  color: var(--bf-fg);
+  border-radius: 8px;
   cursor: pointer;
   font-weight: 500;
   transition: all 0.2s;
 }
 
 .price-btn:hover {
-  background: #e7f7f9;
+  background: var(--bf-chosen);
 }
 
 .price-btn.active {
-  background: #17a2b8;
-  color: white;
+  background: var(--bf-red-fill);
+  color: var(--bf-on-red);
 }
 
 .apply-btn {
   padding: 10px 24px;
-  background: #28a745;
-  color: white;
+  background: var(--bf-red-fill);
+  color: var(--bf-on-red);
   border: none;
-  border-radius: 4px;
+  border-radius: 8px;
   cursor: pointer;
   font-weight: 600;
   font-size: 14px;
@@ -286,13 +286,13 @@ $$
 }
 
 .apply-btn:hover {
-  background: #218838;
+  filter: brightness(0.92);
 }
 
 .price-inputs input {
   padding: 6px;
-  border: 1px solid #ced4da;
-  border-radius: 4px;
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 8px;
 }
 </style>
 
