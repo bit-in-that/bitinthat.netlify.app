@@ -33,7 +33,7 @@ body .Reactable { background-color: var(--bf-bg); color: var(--bf-fg); border: 1
 body .Reactable .rt-th { background: var(--bf-surface); color: var(--bf-muted-fg); font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; padding: 8px 12px; border-bottom: 1px solid var(--bf-hairline-strong); }
 body .Reactable .rt-th-group { text-align: center; border-bottom: 1px solid var(--bf-hairline); }
 body .Reactable .rt-th[aria-sort="ascending"], body .Reactable .rt-th[aria-sort="descending"] { color: var(--bf-red-ink); font-weight: 700; }
-body .Reactable .rt-td { padding: 6px 12px; line-height: 20px; font-variant-numeric: tabular-nums; border-top: 1px solid var(--bf-hairline); }
+body .Reactable .rt-td { padding: 6px 12px; line-height: 20px; font-variant-numeric: tabular-nums; white-space: nowrap; border-top: 1px solid var(--bf-hairline); }
 body .Reactable .rt-tbody .rt-tr:hover { background-color: var(--bf-surface); }
 body .Reactable .rt-td a { color: var(--bf-fg); font-weight: 500; text-decoration: none; }
 body .Reactable .rt-td a:hover { color: var(--bf-red-ink); text-decoration: underline; }
@@ -46,14 +46,13 @@ body .Reactable .rt-page-button-current { background: var(--bf-chosen); color: v
 .bf-pos { color: var(--bf-pos); } .bf-neg { color: var(--bf-neg); } .bf-na { color: var(--bf-muted-fg); }
 .bf-table-actions { text-align: center; margin-top: 12px; }
 .panel-tabset .tab-content { border: none; padding: 16px 0 0; }
-body .Reactable .rt-td { white-space: nowrap; }
 body .Reactable .rt-th-group:after { background-color: var(--bf-hairline-strong); height: 1px; }
 .plotly.html-widget { background: var(--bf-paper); border: 1px solid var(--bf-hairline-strong); border-radius: 12px; overflow: hidden; margin: 16px 0; padding: 8px 8px 12px; }
 body .selectize-control .selectize-input, body .selectize-control .selectize-input.full { height: 36px; padding: 6px 10px; border: 1px solid var(--bf-hairline-strong) !important; border-radius: 8px; background: var(--bf-bg) !important; color: var(--bf-fg) !important; font-size: 14px; box-shadow: none !important; }
 body .selectize-control .selectize-input input { color: var(--bf-fg) !important; }
 body .selectize-dropdown { background: var(--bf-bg) !important; color: var(--bf-fg) !important; border: 1px solid var(--bf-hairline-strong) !important; border-radius: 8px; font-size: 14px; }
 body .selectize-dropdown .active { background: var(--bf-chosen) !important; color: var(--bf-fg) !important; }
-@media (max-width: 768px) { body .Reactable .rt-td { font-size: 14px; padding: 6px 8px; } }
+@media (max-width: 768px) { body .Reactable .rt-td { font-size: 14px; padding: 6px 8px; } h1.title { font-size: 26px; } .bf-cards { grid-template-columns: 1fr; } }
 .bf-hero { font-size: 20px; line-height: 1.5; color: var(--bf-muted-fg); max-width: 60ch; margin: 8px 0 32px; }
 .bf-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 48px; }
 .bf-card { display: block; padding: 16px; border: 1px solid var(--bf-hairline-strong); border-radius: 12px; background: var(--bf-bg); color: var(--bf-fg); text-decoration: none; }
