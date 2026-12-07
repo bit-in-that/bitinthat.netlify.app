@@ -9,6 +9,7 @@ execute:
 ```{r}
 
 library(arrow)
+source("../modules/data_automation.R")
 library(dplyr)
 library(reactable)
 library(htmltools)
@@ -16,7 +17,7 @@ magic_number_r1 <- 10179.88
 ```
 
 ```{r}
-r1_projected_price_changes <- read_parquet("https://github.com/bit-in-that/data-automation/raw/main/2026/output/r1_projected_price_changes.parquest")
+r1_projected_price_changes <- read_parquet(data_automation("2026/output/r1_projected_price_changes.parquest"))
 price_format <- colFormat(separators = TRUE, suffix = "k")
 ```
 

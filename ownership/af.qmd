@@ -16,6 +16,7 @@ during the season adding up trades in and out to see how many people are activel
 ```{r}
 
 library(arrow)
+source("../modules/data_automation.R")
 library(dplyr)
 library(ggplot2)
 library(plotly)
@@ -34,14 +35,14 @@ library(scales)
 ## Plot
 
 ```{r}
-player_data <- read_parquet("https://github.com/bit-in-that/data-automation/raw/main/2026/output/player_data.parquet") |> 
+player_data <- read_parquet(data_automation("2026/output/player_data.parquet")) |> 
   mutate(
     id,
     # label = paste0(first_name, " ", last_name, " || ", position, " || $", comma(cost/1000), "K || ", team_name)
     label = paste0(first_name, " ", last_name, " || ", position, " || $", comma(price/1000), "K")
   )
 
-player_selections_plot <- read_parquet("https://github.com/bit-in-that/data-automation/raw/main/2026/output/player_selections_long.parquet") |> 
+player_selections_plot <- read_parquet(data_automation("2026/output/player_selections_long.parquet")) |> 
     mutate(
       direction = if_else(ownership_adjusted_diff>0, "Daily Increase", "Daily Decrease"),
       snapshot_label = "Snapshot"

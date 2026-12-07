@@ -18,6 +18,7 @@ execute:
 ```{r setup}
 #| include: false
 library(arrow)
+source("../modules/data_automation.R")
 library(dplyr)
 library(jsonlite)
 library(purrr)
@@ -57,7 +58,7 @@ for (rnd_name in names(bye_schedule)) {
 }
 
 # ── Load player data ──────────────────────────────────────────────────────────
-players_raw <- data.table::fread("https://github.com/bit-in-that/data-automation/raw/main/2026/output/afl_fantasy_breakevens.csv")
+players_raw <- data.table::fread(data_automation("2026/output/afl_fantasy_breakevens.csv"))
 
 # ── Magic number (use pre-season as fallback) ─────────────────────────────────
 magic_number <- tryCatch({
