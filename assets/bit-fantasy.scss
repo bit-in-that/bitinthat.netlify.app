@@ -54,3 +54,9 @@ body .selectize-control .selectize-input input { color: var(--bf-fg) !important;
 body .selectize-dropdown { background: var(--bf-bg) !important; color: var(--bf-fg) !important; border: 1px solid var(--bf-hairline-strong) !important; border-radius: 8px; font-size: 14px; }
 body .selectize-dropdown .active { background: var(--bf-chosen) !important; color: var(--bf-fg) !important; }
 @media (max-width: 768px) { body .Reactable .rt-td { font-size: 14px; padding: 6px 8px; } }
+.bf-hero { font-size: 20px; line-height: 1.5; color: var(--bf-muted-fg); max-width: 60ch; margin: 8px 0 32px; }
+.bf-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 48px; }
+.bf-card { display: block; padding: 16px; border: 1px solid var(--bf-hairline-strong); border-radius: 12px; background: var(--bf-bg); color: var(--bf-fg); text-decoration: none; }
+.bf-card:hover { border-color: var(--bf-red); background: var(--bf-surface); text-decoration: none; }
+.bf-card-title { display: block; font-size: 16px; font-weight: 600; margin-bottom: 4px; }
+.bf-card-text { display: block; font-size: 14px; color: var(--bf-muted-fg); }
