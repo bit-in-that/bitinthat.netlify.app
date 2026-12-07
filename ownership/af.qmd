@@ -142,6 +142,7 @@ p_ownership
 
 
 ```{r}
+change_class <- \(value) if (is.na(value) || is.nan(value)) "bf-na" else if (value >= 0) "bf-pos" else "bf-neg"
 player_selections_table <- player_selections_plot |> 
   group_by(
     id, full_name
@@ -176,7 +177,7 @@ tagList(
     reactable(
       columns = list(
         id = colDef(show = FALSE),
-        full_name = colDef(name = "Player", sticky = "left", cell = \(cell_value, row_index) {
+        full_name = colDef(name = "Player", sticky = "left", minWidth = 190, cell = \(cell_value, row_index) {
           id <- player_selections_table$id[[row_index]]
           tags$a(cell_value, href = paste0("?playerid=", id, "#plot"))
         }),
@@ -186,15 +187,15 @@ tagList(
         ownership_adjusted_max = colDef(show = FALSE),
         ownership_adjusted_max_date = colDef(show = FALSE),
         change_yesterday = colDef(name = "Yesterday", format = colFormat(digits = 1, suffix = "%"),
-          style = \(value) list(color = if (is.na(value) || is.nan(value)) "gray" else if (value >= 0) "green" else "red")),
+          class = change_class),
         change_week = colDef(name = "Past Week", format = colFormat(digits = 1, suffix = "%"),
-          style = \(value) list(color = if (is.na(value) || is.nan(value)) "gray" else if (value >= 0) "green" else "red")),
+          class = change_class),
         change_max = colDef(show = FALSE),
         change_max_date = colDef(show = FALSE),
         percent_change_yesterday = colDef(name = "Yesterday %", format = colFormat(percent = TRUE, digits = 1),
-          style = \(value) list(color = if (is.na(value) || is.nan(value)) "gray" else if (value >= 0) "green" else "red")),
+          class = change_class),
         percent_change_week = colDef(name = "Past Week %", format = colFormat(percent = TRUE, digits = 1),
-          style = \(value) list(color = if (is.na(value) || is.nan(value)) "gray" else if (value >= 0) "green" else "red")),
+          class = change_class),
         gradient = colDef(show = FALSE)
       ),
       columnGroups = list(
@@ -208,11 +209,11 @@ tagList(
       elementId = "player-selections-table"
     ),
   tags$div(
-    style = "text-align: center; margin-top: 10px;",
+    class = "bf-table-actions",
     tags$script(HTML("var currentPageSize = 10;")),
     tags$button(
       "Show 10 more",
-      style = "padding: 8px 20px; cursor: pointer; border: 1px solid #ced4da; border-radius: 4px; background: #f8f9fa;",
+      class = "bf-button",
       onclick = "
         currentPageSize += 10;
         var instance = Reactable.getInstance('player-selections-table');
