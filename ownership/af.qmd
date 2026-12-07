@@ -103,11 +103,11 @@ gg_ownership <- player_selections_plot |>
   ylab("Owned by % (Adjusted)") +
   scale_colour_manual(
     name = "Legend",
-    values = c("Snapshot" = "#333333", "Daily Increase" = "#017720", "Daily Decrease" = "#AA0000")
+    values = c("Snapshot" = "#111214", "Daily Increase" = "#047857", "Daily Decrease" = "#B91C1C")
   ) +
   scale_fill_manual(
     name = "",
-    values = c("Daily Increase" = "green", "Daily Decrease" = "red")
+    values = c("Daily Increase" = "#34D399", "Daily Decrease" = "#EB2427")
   ) +
   # labs(title = "Player Name (Team), $000k (position)") + # add this later
   labs(title = player_selections_plot$full_name[1]) + # add this later
