@@ -147,16 +147,16 @@ cat(paste0(
     width: 100%;
     padding: .65rem 1rem;
     font-size: 1.05rem;
-    border: 2px solid var(--bs-border-color, #dee2e6);
+    border: 1px solid var(--bf-hairline-strong);
     border-radius: 8px;
-    background: var(--bs-body-bg, #fff);
-    color: var(--bs-body-color, #212529);
+    background: var(--bf-bg);
+    color: var(--bf-fg);
     box-sizing: border-box;
     transition: border-color .2s;
   }
   .search-box input:focus {
     outline: none;
-    border-color: #e8611a;
+    border-color: var(--bf-red-ink);
   }
   .autocomplete-list {
     position: absolute;
@@ -164,8 +164,8 @@ cat(paste0(
     left: 0; right: 0;
     max-height: 240px;
     overflow-y: auto;
-    background: var(--bs-body-bg, #fff);
-    border: 1px solid var(--bs-border-color, #dee2e6);
+    background: var(--bf-bg);
+    border: 1px solid var(--bf-hairline-strong);
     border-top: none;
     border-radius: 0 0 8px 8px;
     z-index: 999;
@@ -179,14 +179,14 @@ cat(paste0(
   }
   .autocomplete-list div:hover,
   .autocomplete-list div.active {
-    background: rgba(232,97,26,.12);
+    background: var(--bf-chosen);
   }
 
   /* ── Player info card ────────────────────────────────────────────────── */
   .player-info-card {
     display: none;
-    background: var(--bs-body-bg, #fff);
-    border: 1.5px solid var(--bs-border-color, #dee2e6);
+    background: var(--bf-bg);
+    border: 1.5px solid var(--bf-hairline-strong);
     border-radius: 10px;
     padding: 1rem 1.4rem;
     margin-bottom: 1.5rem;
@@ -201,20 +201,20 @@ cat(paste0(
     border-radius: 999px;
     font-size: .8rem;
     font-weight: 600;
-    background: #e8611a;
-    color: #fff;
+    background: var(--bf-red-fill);
+    color: var(--bf-on-red);
     margin-right: .4rem;
   }
   .player-info-card .stat-label {
     font-size: .75rem;
     text-transform: uppercase;
     letter-spacing: .06em;
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--bf-muted-fg);
   }
   .player-info-card .stat-value {
     font-size: 1.05rem;
     font-weight: 700;
-    color: var(--bs-body-color, #212529);
+    color: var(--bf-fg);
   }
   .info-item { display: flex; flex-direction: column; min-width: 90px; }
 
@@ -226,44 +226,44 @@ cat(paste0(
     margin-bottom: 1.5rem;
   }
   .round-cell {
-    background: var(--bs-body-bg, #fff);
-    border: 1.5px solid var(--bs-border-color, #dee2e6);
+    background: var(--bf-bg);
+    border: 1.5px solid var(--bf-hairline-strong);
     border-radius: 10px;
     padding: .8rem 1rem;
     display: flex;
     flex-direction: column;
     gap: .4rem;
   }
-  .round-cell.bye-round { border-color: #888; opacity: .7; }
+  .round-cell.bye-round { border-color: var(--bf-muted-fg); opacity: .7; }
   .round-cell label {
     font-size: .78rem;
     font-weight: 600;
     text-transform: uppercase;
     letter-spacing: .05em;
-    color: var(--bs-secondary-color, #6c757d);
+    color: var(--bf-muted-fg);
   }
   .round-cell input {
     width: 100%;
     padding: .4rem .6rem;
     font-size: 1rem;
-    border: 1.5px solid var(--bs-border-color, #dee2e6);
+    border: 1.5px solid var(--bf-hairline-strong);
     border-radius: 6px;
-    background: var(--bs-body-bg, #fff);
-    color: var(--bs-body-color, #212529);
+    background: var(--bf-bg);
+    color: var(--bf-fg);
     box-sizing: border-box;
     transition: border-color .2s;
   }
-  .round-cell input:focus { outline: none; border-color: #e8611a; }
+  .round-cell input:focus { outline: none; border-color: var(--bf-red-ink); }
   .round-cell input:disabled {
-    background: var(--bs-secondary-bg, #e9ecef);
+    background: var(--bf-surface);
     cursor: not-allowed;
   }
   .bye-badge {
     display: inline-block;
     font-size: .7rem;
     font-weight: 700;
-    background: #888;
-    color: #fff;
+    background: var(--bf-muted-fg);
+    color: var(--bf-bg);
     border-radius: 4px;
     padding: .1rem .4rem;
     margin-top: .2rem;
@@ -282,14 +282,14 @@ cat(paste0(
   .mn-row input {
     width: 110px;
     padding: .35rem .6rem;
-    border: 1.5px solid var(--bs-border-color, #dee2e6);
+    border: 1.5px solid var(--bf-hairline-strong);
     border-radius: 6px;
-    background: var(--bs-body-bg, #fff);
-    color: var(--bs-body-color, #212529);
+    background: var(--bf-bg);
+    color: var(--bf-fg);
     font-size: .95rem;
   }
-  .mn-row input:focus { outline: none; border-color: #e8611a; }
-  .mn-note { font-size: .78rem; color: var(--bs-secondary-color, #6c757d); }
+  .mn-row input:focus { outline: none; border-color: var(--bf-red-ink); }
+  .mn-note { font-size: .78rem; color: var(--bf-muted-fg); }
 
   /* ── Results table ───────────────────────────────────────────────────── */
   .results-section { display: none; }
@@ -308,33 +308,33 @@ cat(paste0(
     font-weight: 700;
     text-transform: uppercase;
     letter-spacing: .05em;
-    background: rgba(232,97,26,.1);
-    border-bottom: 2px solid #e8611a;
+    background: var(--bf-chosen);
+    border-bottom: 1px solid var(--bf-red-ink);
     white-space: nowrap;
   }
   .results-table th:first-child { text-align: left; }
   .results-table td {
     padding: .45rem .7rem;
     text-align: center;
-    border-bottom: 1px solid var(--bs-border-color, #dee2e6);
+    border-bottom: 1px solid var(--bf-hairline-strong);
   }
   .results-table td:first-child { text-align: left; font-weight: 600; }
   .results-table tr:last-child td { border-bottom: none; }
   .results-table .bye-col { opacity: .5; font-style: italic; }
 
   /* ── Colour coding ───────────────────────────────────────────────────── */
-  .pos-change { color: #198754; font-weight: 700; }
-  .neg-change { color: #dc3545; font-weight: 700; }
-  .zero-change { color: var(--bs-secondary-color, #6c757d); }
+  .pos-change { color: var(--bf-pos); font-weight: 700; }
+  .neg-change { color: var(--bf-neg); font-weight: 700; }
+  .zero-change { color: var(--bf-muted-fg); }
 
   /* ── Caveat ──────────────────────────────────────────────────────────── */
   .caveat {
     font-size: .8rem;
-    color: var(--bs-secondary-color, #6c757d);
-    border-left: 3px solid #e8611a;
+    color: var(--bf-muted-fg);
+    border-left: 3px solid var(--bf-red-ink);
     padding: .5rem .9rem;
     margin-bottom: 1.5rem;
-    background: rgba(232,97,26,.05);
+    background: var(--bf-chosen);
     border-radius: 0 6px 6px 0;
   }
 </style>
