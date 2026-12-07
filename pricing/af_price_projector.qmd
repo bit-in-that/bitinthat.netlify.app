@@ -361,35 +361,35 @@ cat(paste0(
   <div class="player-info-card" id="playerInfoCard">
     <div class="info-item">
       <span class="stat-label">Name</span>
-      <span class="stat-value" id="infoName">—</span>
+      <span class="stat-value" id="infoName">-</span>
     </div>
     <div class="info-item">
       <span class="stat-label">Team</span>
-      <span class="stat-value" id="infoTeam">—</span>
+      <span class="stat-value" id="infoTeam">-</span>
     </div>
     <div class="info-item">
       <span class="stat-label">Position</span>
-      <span class="stat-value" id="infoPosition">—</span>
+      <span class="stat-value" id="infoPosition">-</span>
     </div>
     <div class="info-item">
       <span class="stat-label">Initial Price</span>
-      <span class="stat-value" id="infoPrice">—</span>
+      <span class="stat-value" id="infoPrice">-</span>
     </div>
     <div class="info-item">
       <span class="stat-label">Initial Priced At</span>
-      <span class="stat-value" id="infoPricedAt">—</span>
+      <span class="stat-value" id="infoPricedAt">-</span>
     </div>
     <div class="info-item">
       <span class="stat-label">R0 Score</span>
-      <span class="stat-value" id="infoR0Score">—</span>
+      <span class="stat-value" id="infoR0Score">-</span>
     </div>
     <div class="info-item">
       <span class="stat-label">R1 Breakeven</span>
-      <span class="stat-value" id="infoBreakeven">—</span>
+      <span class="stat-value" id="infoBreakeven">-</span>
     </div>
     <div class="info-item">
       <span class="stat-label">Bye Round</span>
-      <span class="stat-value" id="infoBye">—</span>
+      <span class="stat-value" id="infoBye">-</span>
     </div>
   </div>
 
@@ -504,7 +504,7 @@ cat(paste0(
 
   /**
    * Calculate breakeven: score needed next game to maintain price.
-   * scores: history array (same convention as calcPriceChange — chronological, most-recent last).
+   * scores: history array (same convention as calcPriceChange - chronological, most-recent last).
    */
   function calcBreakeven(scores, price, mn, priceTarget) {
     if (priceTarget === undefined) priceTarget = price;
@@ -573,15 +573,15 @@ cat(paste0(
   // ── Populate info card ────────────────────────────────────────────────────
   function populateInfoCard(p) {
     document.getElementById("infoName").textContent      = p.name;
-    document.getElementById("infoTeam").textContent      = p.team || "—";
-    document.getElementById("infoPosition").textContent  = p.position || "—";
-    document.getElementById("infoPrice").textContent = p.starting_price ? fmt(p.starting_price) : "—";
-    document.getElementById("infoPricedAt").textContent = p.starting_price ? Math.round(p.starting_price / 10490) : "—";
+    document.getElementById("infoTeam").textContent      = p.team || "-";
+    document.getElementById("infoPosition").textContent  = p.position || "-";
+    document.getElementById("infoPrice").textContent = p.starting_price ? fmt(p.starting_price) : "-";
+    document.getElementById("infoPricedAt").textContent = p.starting_price ? Math.round(p.starting_price / 10490) : "-";
     const r0Bye = byeSchedule[p.team] === 0;
     document.getElementById("infoR0Score").textContent = p.r0_score != null ? p.r0_score : (r0Bye ? "BYE" : "DNP");
-    document.getElementById("infoBreakeven").textContent = p.breakeven != null ? Math.round(p.breakeven) : "—";
+    document.getElementById("infoBreakeven").textContent = p.breakeven != null ? Math.round(p.breakeven) : "-";
     const byeRound = byeSchedule[p.team];
-    document.getElementById("infoBye").textContent       = byeRound ? `Round ${byeRound}` : "—";
+    document.getElementById("infoBye").textContent       = byeRound ? `Round ${byeRound}` : "-";
     infoCard.classList.add("visible");
   }
 
@@ -637,7 +637,7 @@ cat(paste0(
       }
 
       if (score === null) {
-        rows.scores.push("—");
+        rows.scores.push("-");
         rows.priceChange.push(null);
         rows.totalChange.push(null);
         rows.price.push(currentPrice);
@@ -718,7 +718,7 @@ bHtml += `<td>${selectedPlayer.r0_score != null ? selectedPlayer.r0_score : (r0B
       } else if (rd.key === "pricedAt") {
         bHtml += `<td>${Math.round(selectedPlayer.price / MAGIC_BY_ROUND[0])}</td>`;
       } else if (rd.key === "breakeven") {
-        bHtml += `<td>${selectedPlayer.breakeven != null ? Math.round(selectedPlayer.breakeven) : "—"}</td>`;
+        bHtml += `<td>${selectedPlayer.breakeven != null ? Math.round(selectedPlayer.breakeven) : "-"}</td>`;
       } else if (rd.key === "priceChange") {
         const r0change = selectedPlayer.price - selectedPlayer.starting_price;
         bHtml += `<td>${fmtD(r0change)}</td>`;
@@ -726,7 +726,7 @@ bHtml += `<td>${selectedPlayer.r0_score != null ? selectedPlayer.r0_score : (r0B
         const r0change = selectedPlayer.price - selectedPlayer.starting_price;
         bHtml += `<td>${fmtD(r0change)}</td>`;
       } else {
-        bHtml += `<td>—</td>`;
+        bHtml += `<td>-</td>`;
       }
       for (let i = 0; i < NUM_ROUNDS; i++) {
         const r   = i + 1;
@@ -735,11 +735,11 @@ bHtml += `<td>${selectedPlayer.r0_score != null ? selectedPlayer.r0_score : (r0B
 
         let cell;
         if (val === null || val === undefined) {
-          cell = `<td class="${bye ? "bye-col" : ""}">—</td>`;
+          cell = `<td class="${bye ? "bye-col" : ""}">-</td>`;
         } else if (val === "BYE") {
           cell = `<td class="bye-col">BYE</td>`;
-        } else if (val === "—") {
-          cell = `<td>—</td>`;
+        } else if (val === "-") {
+          cell = `<td>-</td>`;
         } else if (rd.diff && rd.money) {
           cell = `<td>${fmtD(val)}</td>`;
         } else if (rd.money) {
