@@ -33,7 +33,7 @@ website:
   
   page-footer: 
     left: |
-      <span class="faux-block">{{< fa regular copyright >}} 2023 bit in that</span>
+      <span class="faux-block">{{< fa regular copyright >}} 2023-2026 Bit In That</span>
       <span class="faux-block darkModeOnly"><a href="https://github.com/t-gummer/t-gummer.netlify.app" target="_blank">{{< fa brands github >}} Source Code</a></span>
     right: |
       <span class="faux-block darkModeOnly"> Designed with {{< fa heart >}} using</span>
