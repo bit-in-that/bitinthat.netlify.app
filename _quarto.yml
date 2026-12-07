@@ -46,37 +46,24 @@ website:
     logo-alt: "BIT Fantasy"
     title: false
     search: true
-    left: 
-      - href: index.qmd
-        text: Home
-        icon: house
-      # - href: index.qmd # have a page explaining some stuff, have most of the stuff hidden behind ::: darkModeOnly section
-      #   text: Nerd Zone
-      #   icon: eyeglasses
-      - text: R1 price changes
-        icon: piggy-bank-fill
-        href: "pricing/af_price_changes_r1.qmd"
-        
-      - text: AF Price Projector
-        icon: graph-up-arrow
-        href: "pricing/af_price_projector.qmd"
-        
-      - text: Fantasy ownership
-        icon: magic
-        href: "ownership/af.qmd"
-        
-      - text: Supercoach ownership
-        icon: person
-        href: "ownership/sc.qmd"
-        
-      - text: AF Compare Players
-        icon: eyeglasses
-        href: "ownership/comparison.qmd"
-        
-      - text: Articles
-        icon: newspaper
+    left:
+      - text: Ownership
         menu:
-          - text: "AFL Fantasy Pricing Explained"
+          - text: "AFL Fantasy"
+            href: "ownership/af.qmd"
+          - text: "SuperCoach"
+            href: "ownership/sc.qmd"
+          - text: "Compare players"
+            href: "ownership/comparison.qmd"
+      - text: Pricing
+        menu:
+          - text: "Price projector"
+            href: "pricing/af_price_projector.qmd"
+          - text: "Round 1 price changes"
+            href: "pricing/af_price_changes_r1.qmd"
+      - text: Articles
+        menu:
+          - text: "AFL Fantasy pricing explained"
             href: "ownership/afl_fantasy_pricing.qmd"
         
     right:

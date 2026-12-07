@@ -1,6 +1,7 @@
 /*-- scss:rules --*/
 body { background: var(--bf-bg); color: var(--bf-fg); font-size: 16px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
 h1.title { font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.subtitle { font-size: 16px; font-weight: 400; color: var(--bf-muted-fg); }
 main h1:not(.title) { font-size: 26px; } main h2 { font-size: 20px; } main h3 { font-size: 16px; }
 main h1:not(.title), main h2, main h3 { font-weight: 700; line-height: 1.25; letter-spacing: -0.01em; margin-top: 32px; margin-bottom: 12px; border-bottom: none; }
 main p, main ul, main ol { max-width: 72ch; }
@@ -24,6 +25,8 @@ nav[role="doc-toc"] a.active { color: var(--bf-fg); border-left-color: var(--bf-
 .panel-tabset .nav-tabs .nav-link.active { color: var(--bf-fg); border-bottom: 2px solid var(--bf-red); }
 .bf-button { height: 36px; padding: 0 14px; border: 1px solid var(--bf-hairline-strong); border-radius: 8px; background: var(--bf-bg); color: var(--bf-fg); font-size: 14px; font-weight: 500; cursor: pointer; }
 .bf-button:hover { background: var(--bf-hover); } .bf-button:active { background: var(--bf-pressed); }
+.bf-button-primary { background: var(--bf-red-fill); color: var(--bf-on-red); border-color: transparent; }
+.bf-button-primary:hover { filter: brightness(0.92); }
 main select, main input[type="text"], main input[type="number"], .selectize-input { height: 36px; padding: 0 10px; border: 1px solid var(--bf-hairline-strong); border-radius: 8px; background: var(--bf-bg); color: var(--bf-fg); font-size: 14px; }
 pre.sourceCode, div.sourceCode { background: var(--bf-surface); border: 1px solid var(--bf-hairline); border-radius: 12px; font-size: 13px; }
 body .Reactable { background-color: var(--bf-bg); color: var(--bf-fg); border: 1px solid var(--bf-hairline-strong); border-radius: 12px; overflow: hidden; font-size: 16px; }
@@ -50,3 +53,4 @@ body .selectize-control .selectize-input, body .selectize-control .selectize-inp
 body .selectize-control .selectize-input input { color: var(--bf-fg) !important; }
 body .selectize-dropdown { background: var(--bf-bg) !important; color: var(--bf-fg) !important; border: 1px solid var(--bf-hairline-strong) !important; border-radius: 8px; font-size: 14px; }
 body .selectize-dropdown .active { background: var(--bf-chosen) !important; color: var(--bf-fg) !important; }
+@media (max-width: 768px) { body .Reactable .rt-td { font-size: 14px; padding: 6px 8px; } }
