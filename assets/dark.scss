@@ -1,57 +1,39 @@
 /*-- scss:defaults --*/
-$footer-bg: black !default; 
-$footer-fg: white !default; 
-
-// $body-text-align:           null !default;
-$body-color:                white !default;
-$body-bg:                   #111 !default;
-
-// Links
-$link-color: cyan !default;
-
-// Navs
-// $nav-link-disabled-color:           $gray-600 !default;
-// $nav-tabs-border-color:             $gray-200 !default;
-
-// Navbar
-
-$navbar-fg: white !default;
-$navbar-bg: #050505 !default;
-
-
-
-$navbar-dark-color:                 black !default;
-// $navbar-dark-hover-color:           $secondary !default;
-// $navbar-dark-active-color:          $secondary !default;
-
-// $navbar-dark-brand-color:                 $white !default;
-// $navbar-dark-brand-hover-color:           $navbar-dark-brand-color !default;
-
+$body-bg: #0A0A0B !default;
+$body-color: #EDEDEF !default;
+$primary: #EB2427 !default;
+$link-color: #FF6D62 !default;
+$navbar-bg: #0A0A0B !default;
+$navbar-fg: #EDEDEF !default;
+$navbar-hl: #FF6D62 !default;
+$footer-bg: #0A0A0B !default;
+$footer-fg: #A3A3AD !default;
+$border-color: #26262A !default;
+$font-family-sans-serif: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif !default;
+$font-size-root: 16px !default;
+$headings-font-weight: 700 !default;
 
 /*-- scss:rules --*/
-.sourceCode, .bi-github, .darkModeOnly{ display: block !important; }
-.lightModeOnly{ display: none !important; }
-
-.Reactable {
-    background-color: #111 !important;
+body.quarto-dark {
+  --bf-bg: #0A0A0B;
+  --bf-surface: #141416;
+  --bf-sunken: #1C1C1F;
+  --bf-fg: #EDEDEF;
+  --bf-muted-fg: #A3A3AD;
+  --bf-red: #EB2427;
+  --bf-red-ink: #FF6D62;
+  --bf-red-fill: #D0181C;
+  --bf-on-red: #FFFFFF;
+  --bf-hairline: rgb(237 237 239 / 10%);
+  --bf-hairline-strong: rgb(237 237 239 / 17%);
+  --bf-hover: rgb(237 237 239 / 5%);
+  --bf-pressed: rgb(237 237 239 / 9%);
+  --bf-chosen: rgb(255 109 98 / 14%);
+  --bf-pos: #34D399;
+  --bf-neg: #F87171;
+  --bf-paper: #FFFFFF;
 }
 
-.rt-th-group{
-    background-color: #222 !important;
-    border-style: solid !important;
-}
-
-.rt-filter{
-    background-color: #222 !important;
-}
-
-.faux-block {
-    display: block;
-    padding-bottom: 0.4em;
-}
-
-.nav-link.active {
-  color: $navbar-fg;
-}
-
-
+.sourceCode, .bi-github, .darkModeOnly { display: block !important; }
+.lightModeOnly { display: none !important; }
+.faux-block { display: block; padding-bottom: 0.4em; }

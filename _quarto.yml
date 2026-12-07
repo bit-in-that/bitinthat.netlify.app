@@ -100,7 +100,7 @@ format:
     # link-external-icon: true
     link-external-newwindow: true
     theme:
-      light: [cosmo, assets/light.scss] # also known as normal mode
-      dark: [cosmo, assets/dark.scss] # also known as dark mode
+      light: [cosmo, assets/light.scss, assets/bit-fantasy.scss]
+      dark: [cosmo, assets/dark.scss, assets/bit-fantasy.scss]
     toc: true
 

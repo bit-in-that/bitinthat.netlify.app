@@ -1,17 +1,39 @@
 /*-- scss:defaults --*/
-$footer-bg: black !default; 
-$footer-fg: white !default; 
+$body-bg: #FFFFFF !default;
+$body-color: #111214 !default;
+$primary: #D0181C !default;
+$link-color: #D0181C !default;
+$navbar-bg: #FFFFFF !default;
+$navbar-fg: #111214 !default;
+$navbar-hl: #D0181C !default;
+$footer-bg: #F6F6F7 !default;
+$footer-fg: #5E6370 !default;
+$border-color: #E4E4E7 !default;
+$font-family-sans-serif: "Inter", "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif !default;
+$font-size-root: 16px !default;
+$headings-font-weight: 700 !default;
 
 /*-- scss:rules --*/
-.sourceCode, .bi-github, .darkModeOnly{ display: none !important; }
-.lightModeOnly{ display: block !important; }
-
-.rt-th-group{
-    background-color: #eee !important;
-    border-style: solid !important;
+body.quarto-light {
+  --bf-bg: #FFFFFF;
+  --bf-surface: #F6F6F7;
+  --bf-sunken: #EFEFF1;
+  --bf-fg: #111214;
+  --bf-muted-fg: #5E6370;
+  --bf-red: #EB2427;
+  --bf-red-ink: #D0181C;
+  --bf-red-fill: #D0181C;
+  --bf-on-red: #FFFFFF;
+  --bf-hairline: rgb(17 18 20 / 11%);
+  --bf-hairline-strong: rgb(17 18 20 / 18%);
+  --bf-hover: rgb(17 18 20 / 5%);
+  --bf-pressed: rgb(17 18 20 / 9%);
+  --bf-chosen: rgb(235 36 39 / 8%);
+  --bf-pos: #047857;
+  --bf-neg: #B91C1C;
+  --bf-paper: #FFFFFF;
 }
 
-.faux-block {
-    display: block;
-    padding-bottom: 0.4em;
-}
+.sourceCode, .bi-github, .darkModeOnly { display: none !important; }
+.lightModeOnly { display: block !important; }
+.faux-block { display: block; padding-bottom: 0.4em; }
