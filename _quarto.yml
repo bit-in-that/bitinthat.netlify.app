@@ -21,11 +21,11 @@ project:
 
   
 website:
-  title: "Bit In That"
+  title: "BIT Fantasy"
   google-analytics: "G-G9BY8QESQF"
   back-to-top-navigation: true
 
-  favicon: assets/bitinthat-logo.jpg
+  favicon: assets/brand/favicon.png
   
   # repo-url: "https://github.com/t-gummer/t-gummer.netlify.app"
   # repo-branch: master
@@ -42,7 +42,9 @@ website:
   
   navbar:
 # https://icons.getbootstrap.com/?q=data
-    logo: assets/bitinthat-logo.jpg
+    logo: assets/brand/bit-fantasy-logo.svg
+    logo-alt: "BIT Fantasy"
+    title: false
     search: true
     left: 
       - href: index.qmd
