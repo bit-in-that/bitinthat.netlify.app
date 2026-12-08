@@ -31,6 +31,10 @@ main h1:not(.title), main h2, main h3 {
   border-bottom: none;
 }
 main p, main ul, main ol { max-width: 72ch; }
+// A long URL breaks onto the next line rather than push a phone's page wider than its screen.
+main p, main li { overflow-wrap: break-word; }
+// A wide equation scrolls inside its own box, for the same reason.
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
 
 a { color: var(--bf-red-ink); text-decoration: none; }
 a:hover { text-decoration: underline; }
@@ -447,9 +451,11 @@ html.bf-pane-open { overflow: hidden; }
 // Plotly sizes a chart to its box's full width and height, padding and border included,
 // so the card takes neither: the plot's own margins give it room, and the hairline is a
 // ring that takes no space. Otherwise the plot's right and bottom edges are clipped.
+// The ring is drawn inside the box: Quarto's output box around the chart clips anything
+// outside it, which took every straight edge of an outside ring and left only its corners.
 .plotly.html-widget {
   background: var(--bf-paper);
-  box-shadow: 0 0 0 1px var(--bf-hairline-strong);
+  box-shadow: inset 0 0 0 1px var(--bf-hairline-strong);
   border-radius: 12px;
   overflow: hidden;
   margin: 16px 0;

@@ -79,6 +79,32 @@
     }
   }
 
+  // A fit for a chart with its legend beside the plot: on a phone the legend moves under
+  // the plot, the chart grows to hold it, and the x axis labels fewer ticks.
+  //   left: the plot's left margin, the room its y labels and title need
+  //   height, phoneHeight: the chart's height with the legend beside, and under
+  //   dtick, phoneDtick: the x axis's tick step with the legend beside, and under
+  function sideLegend(o) {
+    var narrowWas = null;
+    return function (el, force) {
+      var narrow = el.clientWidth < 640;
+      if (narrow === narrowWas && !force) return;
+      narrowWas = narrow;
+      var height = narrow ? o.phoneHeight : o.height, right = narrow ? 12 : 24;
+      el.style.height = height + "px";
+      Plotly.relayout(el, {
+        height: height,
+        "margin.l": o.left, "margin.r": right,
+        "xaxis.dtick": narrow ? o.phoneDtick : o.dtick,
+        "legend.orientation": narrow ? "h" : "v",
+        // Under the plot, the legend lines up 12px in from the card's edge, not the plot's.
+        "legend.x": narrow ? -(o.left - 12) / (el.clientWidth - o.left - right) : 1.02,
+        "legend.xanchor": "left",
+        "legend.y": narrow ? -0.1 : 1, "legend.yanchor": "top"
+      });
+    };
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     new MutationObserver(function () { charts.forEach(refresh); })
       .observe(document.body, { attributes: true, attributeFilter: ["class"] });
@@ -93,5 +119,6 @@
   bfChart.paint = paint;
   bfChart.colour = colour;
   bfChart.family = family;
+  bfChart.sideLegend = sideLegend;
   window.bfChart = bfChart;
 })();

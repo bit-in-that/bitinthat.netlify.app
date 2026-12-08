@@ -137,30 +137,10 @@ reactable(
 
 ```{=html}
 <script>
-// assets/bf-charts.js paints the chart for the theme; this lays it out for its width.
+// assets/bf-charts.js paints the chart for the theme, and on a phone moves the legend
+// under the plot and labels every fourth round.
 window.bfMagicChart = function (el) {
-  // On a phone the legend moves under the plot, the chart grows to hold it, and the
-  // round axis labels every fourth round so its labels don't run together.
-  var narrowWas = null;
-  function fit(el, force) {
-    var narrow = el.clientWidth < 640;
-    if (narrow === narrowWas && !force) return;
-    narrowWas = narrow;
-    var height = narrow ? 760 : 480;
-    var left = 84, right = narrow ? 12 : 24;
-    el.style.height = height + "px";
-    Plotly.relayout(el, {
-      height: height,
-      "margin.l": left, "margin.r": right,
-      "xaxis.dtick": narrow ? 4 : 1,
-      "legend.orientation": narrow ? "h" : "v",
-      // Under the plot, the legend lines up with the card's left edge, not the plot's.
-      "legend.x": narrow ? -(left - 12) / (el.clientWidth - left - right) : 1.02,
-      "legend.xanchor": "left",
-      "legend.y": narrow ? -0.1 : 1, "legend.yanchor": "top"
-    });
-  }
-  bfChart(el, { fit: fit });
+  bfChart(el, { fit: bfChart.sideLegend({ left: 84, height: 480, phoneHeight: 760, dtick: 1, phoneDtick: 4 }) });
 };
 </script>
 ```
