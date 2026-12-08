@@ -4,6 +4,7 @@ subtitle: "How the magic number moves a player's price through the first five ro
 draft: false
 engine: knitr
 toc: false
+html-table-processing: none
 include-in-header:
   - text: |
       <script src="../assets/bf-charts.js"></script>
@@ -23,7 +24,7 @@ library(purrr)
 
 SEASON <- 2027
 ROUNDS <- 5L
-# The magic number "Yours" starts at, before the reader types one.
+# The magic number each round of "Yours" starts at, before the reader types his own.
 YOURS <- 10000
 # The magic numbers a reader may type: wide of any AFL Fantasy has used by Round 5.
 YOURS_RANGE <- c(8000, 13000)
@@ -55,9 +56,9 @@ pricing_parameters <- tibble(score_count = SCORE_HISTORY_COUNT_CAP:1L) |>
   )
 
 # ── Magic numbers, Rounds 1 to 5 ─────────────────────────────────────────────
-# Each season since 2014, scaled to start at 2027's number (see Magic numbers): the highest,
-# average and lowest it reached by each round, and the estimate, the average of the last
-# three seasons.
+# Each season since 2014, scaled to start at 2027's number (see Magic numbers): the lowest,
+# average and highest it reached by each round, and the BIT estimate, the average of the
+# last three seasons.
 magic <- read.csv("../data/af_magic_numbers.csv")
 decay <- read.csv("../data/af_magic_decay.csv")
 start <- magic$magic_number[magic$season == SEASON & magic$round == 0]
@@ -69,10 +70,10 @@ by_round <- history |>
   summarise(high = max(share_of_start), average = mean(share_of_start), low = min(share_of_start)) |>
   arrange(round)
 paths <- list(
-  high = round(start * by_round$high),
+  low = round(start * by_round$low),
   average = round(start * by_round$average),
   estimate = round(start * decay$last_3[match(0:ROUNDS, decay$round)]),
-  low = round(start * by_round$low)
+  high = round(start * by_round$high)
 )
 
 # ── The players' prices and their first five games ──────────────────────────
@@ -105,6 +106,7 @@ js_data <- list(
   schedule = schedule,
   paths = paths,
   first_season = first_season,
+  last_season = last_season,
   start = start,
   yours = YOURS,
   yours_range = YOURS_RANGE,
@@ -122,45 +124,113 @@ cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TR
 
 ```{=html}
 <style>
-  /* The players to pick from */
-  .pj-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; margin: 8px 0 24px; }
-  .pj-player {
-    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
-    border: 0; border-radius: 10px; background: var(--bf-bg); color: var(--bf-fg);
-    box-shadow: inset 0 0 0 1px var(--bf-hairline-strong); text-align: left; cursor: pointer;
-    transition: background-color 150ms, box-shadow 150ms;
+  /* One column on a narrower screen, no wider than its tables need. A wide screen gives the
+     projector more room than a page of text takes, and sets the magic number beside the price
+     it moves. */
+  .pj-col { max-width: 820px; }
+  @media (min-width: 1360px) {
+    .pj-col { max-width: none; }
+    #quarto-content > main.content {
+      grid-column: screen-start-inset / screen-end-inset; width: 100%; max-width: 1440px; justify-self: center;
+    }
+    .pj-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0 48px; align-items: start; }
+    .pj-grid #pj-seek-chart { height: 520px; }
   }
-  .pj-player:hover { background: var(--bf-hover); }
-  .pj-player[aria-pressed="true"] { background: var(--bf-chosen); box-shadow: inset 0 0 0 1.5px var(--bf-red-ink); }
-  .pj-player:focus-visible { outline: 2px solid var(--bf-red-ink); outline-offset: 2px; }
-  .pj-player .bf-badge { height: 36px; }
-  .pj-player-name { display: block; font-size: 14px; font-weight: 500; line-height: 20px; }
-  .pj-player-meta { display: block; font-size: 12px; line-height: 16px; color: var(--bf-muted-fg); font-variant-numeric: tabular-nums; }
 
-  /* Your magic number */
-  .pj-yours { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 4px; font-size: 14px; }
-  .pj-yours label { font-weight: 500; }
-  .pj-yours input { width: 104px; text-align: right; font-variant-numeric: tabular-nums; }
-  .pj-wrong { margin: 0; color: var(--bf-red-ink); font-size: 12px; font-weight: 500; }
-
-  .pj-summary { max-width: 72ch; }
-
-  /* The price table: each cell the price, and under it the change and the magic number */
-  .pj-table { width: 100%; }
-  .pj-table th, .pj-table td { text-align: right; }
-  .pj-table th:first-child, .pj-table td:first-child {
+  /* Every table here spans its column */
+  .pj-card { width: 100%; }
+  .pj-card table { width: 100%; }
+  .pj-card th, .pj-card td { text-align: right; }
+  .pj-card th:first-child, .pj-card td:first-child {
     position: sticky; left: 0; z-index: 1; text-align: left; background: var(--bf-bg);
   }
-  .pj-table th:first-child { background: var(--bf-surface); }
-  .pj-table tbody tr:hover td:first-child { background: var(--bf-surface); }
-  .pj-table td { padding-top: 6px; padding-bottom: 6px; }
-  .pj-table .pj-sub { display: block; font-size: 12px; line-height: 16px; color: var(--bf-muted-fg); }
-  .pj-table .pj-path { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
-  .pj-table .pj-mark { flex: none; }
-  .pj-table .pj-total { font-weight: 600; }
-  .pj-table .pj-opp td, .pj-table .pj-score td { color: var(--bf-muted-fg); }
-  .pj-table .pj-opp .pj-at { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
-  .pj-table .pj-opp .bf-logo { height: 20px; }
+  .pj-card th:first-child { background: var(--bf-surface); }
+  .pj-card tbody tr:hover td:first-child { background: var(--bf-surface); }
+  .pj-path { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+  .pj-mark { flex: none; }
+
+  /* The magic numbers of each path, the reader's own typed into its row */
+  .pj-magic-table td { padding-top: 6px; padding-bottom: 6px; }
+  /* The typed numbers' right edges line up with the others': the cell's 6px, the box's 8px
+     and its 1px border. */
+  .pj-magic-table th:not(:first-child), .pj-magic-table td:not(:first-child) { padding-right: 15px; }
+  .pj-magic-table td.pj-input { padding: 4px 6px 4px 0; }
+  .pj-magic-table input[type="text"] { width: 76px; padding: 0 8px; text-align: right; font-variant-numeric: tabular-nums; }
+  .pj-page input[aria-invalid="true"] { border-color: var(--bf-red-ink); box-shadow: inset 0 0 0 1px var(--bf-red-ink); }
+  .pj-wrong { margin: 8px 0 0; color: var(--bf-red-ink); font-size: 12px; font-weight: 500; }
+
+  /* The player: a pick-list of badge, name and score, as the BIT app's */
+  .pj-label { display: block; margin: 0 0 6px; font-size: 14px; font-weight: 500; }
+  .pj-label-note { font-weight: 400; color: var(--bf-muted-fg); }
+  .pj-pick-field { position: relative; width: fit-content; max-width: 100%; }
+  .pj-pick-button {
+    display: flex; align-items: center; gap: 12px; height: 44px; min-width: 300px; max-width: 100%;
+    padding: 0 12px 0 10px; border: 0; border-radius: 8px; background: var(--bf-bg); color: var(--bf-fg);
+    box-shadow: inset 0 0 0 1px var(--bf-hairline-strong); font-size: 16px; font-weight: 500; text-align: left;
+    cursor: pointer; transition: background-color 150ms;
+  }
+  .pj-pick-button:hover, .pj-pick-button[aria-expanded="true"] { background: var(--bf-hover); }
+  .pj-pick-button:focus-visible { outline: 2px solid var(--bf-red-ink); outline-offset: 2px; }
+  .pj-pick-shown { flex: 1; min-width: 0; }
+  .pj-pick-face { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .pj-pick-face .bf-badge { height: 28px; }
+  .pj-pick-score { font-variant-numeric: tabular-nums; color: var(--bf-muted-fg); }
+  .pj-chevron { flex: none; color: var(--bf-muted-fg); }
+  .pj-pick-list {
+    position: absolute; z-index: 70; top: calc(100% + 6px); left: 0; min-width: 100%;
+    max-height: min(456px, 60vh); overflow-y: auto; margin: 0; padding: 4px; list-style: none;
+    background: var(--bf-pane); border: 1px solid var(--bf-hairline-strong); border-radius: 12px;
+    box-shadow: 0 8px 24px -12px rgb(0 0 0 / 25%);
+  }
+  .pj-pick-list[hidden] { display: none; }
+  .pj-pick-list.pj-above { top: auto; bottom: calc(100% + 6px); }
+  .pj-pick-list:focus { outline: none; }
+  .pj-pick-list [role="option"] {
+    display: flex; align-items: center; justify-content: space-between; gap: 24px;
+    height: 44px; padding: 0 10px; border-radius: 8px; font-size: 15px; cursor: pointer;
+  }
+  .pj-pick-list .pj-marked { background: var(--bf-hover); }
+  .pj-pick-list [aria-selected="true"] { background: var(--bf-pressed); font-weight: 500; }
+  .pj-pick-list:focus-visible .pj-marked { box-shadow: inset 0 0 0 2px var(--bf-red-ink); }
+  .pj-check { flex: none; visibility: hidden; color: var(--bf-muted-fg); }
+  [aria-selected="true"] > .pj-check { visibility: visible; }
+
+  /* What he starts at */
+  .pj-facts { display: flex; flex-wrap: wrap; gap: 8px 40px; margin: 16px 0 0; }
+  .pj-facts dt { font-size: 12px; font-weight: 500; color: var(--bf-muted-fg); }
+  .pj-facts dd { margin: 0; font-size: 22px; font-weight: 600; line-height: 30px; font-variant-numeric: tabular-nums; }
+  .pj-why { margin: 4px 0 0; color: var(--bf-muted-fg); font-size: 14px; }
+  .pj-define { margin: 12px 0 0; font-size: 14px; color: var(--bf-muted-fg); max-width: 72ch; }
+
+  /* His price round by round, under the path the toggle picks */
+  .pj-path-controls { margin: 20px 0 12px; }
+  .pj-path-controls .pj-controls-label { font-size: 14px; font-weight: 500; }
+  .bf-segmented button .pj-mark { margin-right: 6px; }
+  .pj-price-table .pj-at { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--bf-muted-fg); }
+  .pj-price-table .bf-logo { height: 20px; }
+  .pj-price-table td:nth-child(2) { text-align: left; }
+  .pj-price-table th:nth-child(2) { text-align: left; }
+  .pj-price-table .pj-start td { color: var(--bf-muted-fg); }
+  .pj-price-table .pj-start td:nth-child(6), .pj-price-table .pj-start td:nth-child(7) { color: var(--bf-fg); }
+  .pj-price-table tfoot td { border-top: 1px solid var(--bf-hairline-strong); font-weight: 600; }
+  .pj-summary { margin-top: 12px; max-width: 72ch; }
+
+  /* The goal seek */
+  .pj-seek-inputs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; margin: 8px 0 0; }
+  .pj-field { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 14px; font-weight: 500; }
+  .pj-field input { width: 132px; text-align: right; font-variant-numeric: tabular-nums; }
+  .pj-money { position: relative; display: block; }
+  .pj-money::before {
+    content: "$"; position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+    color: var(--bf-muted-fg); font-weight: 400; pointer-events: none;
+  }
+  .pj-money input { padding-left: 22px; }
+  .pj-answer { margin: 20px 0 0; }
+  .pj-answer-label { display: block; font-size: 12px; font-weight: 500; color: var(--bf-muted-fg); }
+  .pj-answer-value { display: block; font-size: 32px; font-weight: 700; line-height: 40px; font-variant-numeric: tabular-nums; }
+  .pj-seek-summary { margin: 8px 0 16px; max-width: 72ch; }
+  .pj-bench-table .pj-needed td { font-weight: 600; background: var(--bf-surface); }
+  .pj-bench-table .pj-needed td:first-child { background: var(--bf-surface); }
 
   /* The chart's axes fit their margins to their labels (automargin), which puts the titles
      at the chart's edge, so the card holds it in from its own edges. The padding is the
@@ -169,60 +239,65 @@ cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TR
     margin: 16px 0; padding: 0 12px 4px; border-radius: 12px; overflow: hidden;
     background: var(--bf-bg); box-shadow: 0 0 0 1px var(--bf-hairline-strong);
   }
-  #pj-sensitivity { height: 380px; }
+  #pj-seek-chart { height: 440px; }
 
-  /* A phone: the players two across, and the chart tall enough for its legend's rows */
   @media (max-width: 575.98px) {
-    .pj-players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .pj-player { gap: 8px; padding: 8px; }
-    .pj-player .bf-badge { height: 30px; width: auto; }
-    .pj-player-name { font-size: 13px; }
-    #pj-sensitivity { height: 460px; }
+    .pj-pick-field, .pj-pick-button { width: 100%; min-width: 0; }
+    .pj-facts { gap: 8px 24px; }
+    .pj-facts dd { font-size: 18px; line-height: 26px; }
+    .pj-magic-table input[type="text"] { width: 68px; }
+    #pj-seek-chart { height: 480px; }
   }
+  @media (prefers-reduced-motion: reduce) { .pj-pick-button { transition: none; } }
 </style>
 ```
 
+::: {.pj-page}
+
 A player's price changes after every round, by how far his recent scores beat the score he is priced at, which is his price divided by the magic number.
 Nobody knows the magic number until a round is played, so this page holds the scores still and lets the magic number move.
-Ten players score the same in each of the first five rounds, and their prices are worked out under the highest, lowest and estimated magic numbers, or one of your own.
+Pick one of ten players, each scoring the same in every one of the first five rounds, and see his price under five paths of magic numbers: the lowest, average and highest of `r first_season` to `r last_season`, the BIT estimate, and your own.
+
+::::: {.pj-grid}
+:::: {.pj-col}
 
 ## The magic number, Rounds 1 to 5
 
 AFL Fantasy starts 2027 at **`r fmt_int(start)`**, and after each round the number moves so that the price rises and falls cancel out; it usually falls.
-The shaded range is the highest and lowest it reached by each round in `r first_season` to `r last_season`, each season scaled to 2027's start.
-Our estimate is the average of the last three seasons.
-
-```{=html}
-<div class="pj-yours">
-  <label for="pj-yours">Your magic number</label>
-  <input type="text" id="pj-yours" inputmode="numeric" autocomplete="off" aria-describedby="pj-yours-hint pj-yours-wrong">
-  <span class="bf-muted" id="pj-yours-hint">held through Rounds 1 to 5</span>
-  <p class="pj-wrong" id="pj-yours-wrong" role="alert" hidden></p>
-</div>
-```
+The shaded range runs from the lowest to the highest it reached by each round in `r first_season` to `r last_season`, each season scaled to 2027's start.
+The average is over all those seasons, and the BIT estimate is the average of the last three.
+Type your own for each round in the Yours row under the chart.
 
 ```{r magic-chart}
 rounds <- c("Start", paste0("R", seq_len(ROUNDS)))
 font <- list(family = "Inter, system-ui, sans-serif", size = 12, color = "#5E6370")
-# A line, its colour named by the theme's variable (assets/bf-charts.js paints it), and the
-# area it fills, if any, likewise.
-line_trace <- function(chart, y, name, colour, hover, fill_colour = NULL, ...) {
-  meta <- c(list(colour = colour), if (!is.null(fill_colour)) list(fill = fill_colour))
-  add_trace(chart, x = rounds, y = y, type = "scatter", name = name, meta = meta,
-            hovertemplate = paste0(hover, " %{y:,.0f}<extra></extra>"), ...)
+# Every path starts at the same number, so only the BIT estimate marks the start.
+from_r1 <- function(size) c(0, rep(size, ROUNDS))
+# A path: its line's colour, and its markers', named by the theme's variables (assets/bf-charts.js
+# paints them). Its rank orders the legend as the toggle and the tables order the paths.
+path_trace <- function(chart, y, name, rank, colour, line, marker, marker_colour = colour) {
+  add_trace(chart, x = rounds, y = y, type = "scatter", mode = "lines+markers", name = name,
+            legendrank = rank, meta = list(colour = colour, marker = marker_colour),
+            line = line, marker = marker, hovertemplate = paste0(name, " %{y:,.0f}<extra></extra>"))
 }
-magic_chart <- plot_ly(height = 360) |>
-  line_trace(paths$high, "Highest", "--bf-chart-recent", "Highest", mode = "lines",
-             line = list(width = 1), legendgroup = "range", showlegend = FALSE) |>
-  line_trace(paths$low, paste0("Highest to lowest, ", first_season, " to ", last_season), "--bf-chart-recent", "Lowest",
-             fill_colour = "--bf-chart-band", mode = "lines", line = list(width = 1), fill = "tonexty",
-             legendgroup = "range") |>
-  line_trace(paths$average, "Average", "--bf-chart-amber", "Average", mode = "lines",
-             line = list(width = 2, dash = "dot")) |>
-  line_trace(paths$estimate, "Estimate", "--bf-chart-red", "Estimate", mode = "lines+markers",
-             line = list(width = 2.5), marker = list(size = 7)) |>
-  line_trace(c(start, rep(YOURS, ROUNDS)), "Yours", "--bf-chart-blue", "Yours", mode = "lines+markers",
-             line = list(width = 2, dash = "dash"), marker = list(size = 7, symbol = "diamond"))
+# The shaded range between the lowest and the highest: two lines no wider than nothing.
+band_trace <- function(chart, y, ...) {
+  add_trace(chart, x = rounds, y = y, type = "scatter", mode = "lines", line = list(width = 0),
+            showlegend = FALSE, hoverinfo = "skip", ...)
+}
+magic_chart <- plot_ly(height = 380) |>
+  band_trace(paths$high, meta = list(colour = "--bf-chart-recent")) |>
+  band_trace(paths$low, fill = "tonexty", meta = list(colour = "--bf-chart-recent", fill = "--bf-chart-band")) |>
+  path_trace(paths$low, "Low", 1, "--bf-chart-recent", list(width = 1),
+             list(symbol = "triangle-down", size = from_r1(10)), "--bf-fg") |>
+  path_trace(paths$high, "High", 5, "--bf-chart-recent", list(width = 1),
+             list(symbol = "triangle-up", size = from_r1(10)), "--bf-fg") |>
+  path_trace(paths$average, "Average", 2, "--bf-chart-amber", list(width = 2, dash = "dot"),
+             list(symbol = "square", size = from_r1(7))) |>
+  path_trace(c(start, rep(YOURS, ROUNDS)), "Yours", 4, "--bf-chart-blue", list(width = 2, dash = "dash"),
+             list(symbol = "diamond", size = from_r1(9))) |>
+  path_trace(paths$estimate, "BIT estimate", 3, "--bf-chart-red", list(width = 2.5),
+             list(symbol = "circle", size = 8))
 
 magic_chart |>
   layout(
@@ -233,7 +308,8 @@ magic_chart |>
                  showgrid = FALSE, zeroline = FALSE, showline = TRUE, ticks = "outside", fixedrange = TRUE),
     yaxis = list(title = list(text = "Magic number", standoff = 8), tickformat = ",.0f",
                  zeroline = FALSE, fixedrange = TRUE),
-    legend = list(orientation = "h", x = 0, y = 1.02, yanchor = "bottom", font = list(size = 12)),
+    # Plotly lists a chart with a filled area backwards unless told otherwise.
+    legend = list(orientation = "h", x = 0, y = 1.02, yanchor = "bottom", traceorder = "normal", font = list(size = 12)),
     hovermode = "x unified",
     hoverlabel = list(font = list(family = "Inter, system-ui, sans-serif", size = 13))
   ) |>
@@ -242,45 +318,123 @@ magic_chart |>
   (\(widget) { widget$elementId <- "pj-magic"; div(class = "bf-chart-themed", widget) })()
 ```
 
-## Pick a player
-
-```{r players}
-money <- function(value) paste0("$", formatC(value, format = "d", big.mark = ","))
-div(
-  class = "pj-players", role = "group", `aria-label` = "Player",
-  lapply(seq_len(nrow(players)), function(i) {
-    p <- players[i, ]
-    tags$button(
-      type = "button", class = "pj-player", `data-index` = i - 1,
-      `aria-pressed` = if (i == 1) "true" else "false",
-      img(class = "bf-badge", src = paste0("../assets/badges/", p$badge, ".svg"), alt = "", width = 26, height = 36),
-      span(span(class = "pj-player-name", p$name),
-           span(class = "pj-player-meta", money(p$price)),
-           span(class = "pj-player-meta", paste("Scores", p$score, "a round")))
-    )
-  })
-)
+```{=html}
+<div class="bf-table-card pj-card" id="pj-magic-card"></div>
+<p class="pj-wrong" id="pj-yours-wrong" role="alert" hidden></p>
 ```
+
+::::
+:::: {.pj-col}
 
 ## His price, Rounds 1 to 5
 
-```{=html}
-<p class="pj-summary" id="pj-summary" aria-live="polite"></p>
-<div class="bf-table-card" id="pj-table-card"></div>
+```{r players}
+#| output: asis
+money <- function(value) paste0("$", formatC(value, format = "d", big.mark = ","))
+# A player as the pick-list shows him: his badge, his name and the score he makes each round.
+face <- function(p) {
+  span(class = "pj-pick-face",
+       img(class = "bf-badge", src = paste0("../assets/badges/", p$badge, ".svg"), alt = "", width = 20, height = 28),
+       span(p$name, span(class = "pj-pick-score", paste0("(", p$score, ")"))))
+}
+icon <- function(class, path) {
+  HTML(sprintf('<svg class="%s" viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="%s"/></svg>', class, path))
+}
+# Written out bare, not in a chunk's output box: that box clips what overflows it, and the
+# list hangs over the content below.
+pick <- div(
+  class = "pj-pick",
+  span(class = "pj-label", id = "pj-player-label", "Player ",
+       span(class = "pj-label-note", "(in brackets, the score he makes in each of Rounds 1 to 5)")),
+  div(
+    class = "pj-pick-field",
+    tags$button(
+      type = "button", class = "pj-pick-button", id = "pj-player",
+      `aria-haspopup` = "listbox", `aria-expanded` = "false", `aria-controls` = "pj-player-list",
+      `aria-labelledby` = "pj-player-label pj-player-shown",
+      span(class = "pj-pick-shown", id = "pj-player-shown", face(players[1, ])),
+      icon("pj-chevron", "M4 6l4 4 4-4")
+    ),
+    tags$ul(
+      class = "pj-pick-list", id = "pj-player-list", role = "listbox", tabindex = "-1",
+      `aria-labelledby` = "pj-player-label", hidden = NA,
+      lapply(seq_len(nrow(players)), function(i) {
+        tags$li(role = "option", id = paste0("pj-player-", i - 1), `data-index` = i - 1,
+                `aria-selected` = if (i == 1) "true" else "false",
+                face(players[i, ]), icon("pj-check", "M3.5 8.5l3 3 6-7"))
+      })
+    )
+  )
+)
+# A raw HTML block, so Pandoc passes it through untouched. (The fence is built, not written:
+# a line of three backticks would end this chunk.)
+fence <- strrep("\x60", 3)
+cat(fence, "{=html}\n", as.character(pick), "\n", fence, "\n", sep = "")
 ```
+
+```{=html}
+<p class="pj-why" id="pj-why"></p>
+<dl class="pj-facts">
+  <div><dt>Starting price</dt><dd id="pj-fact-price"></dd></div>
+  <div><dt>Priced at</dt><dd id="pj-fact-priced-at"></dd></div>
+  <div><dt>Scores each round</dt><dd id="pj-fact-score"></dd></div>
+</dl>
+<p class="pj-define" id="pj-define"></p>
+
+<div class="bf-controls pj-path-controls">
+  <span class="pj-controls-label" id="pj-path-label">Magic numbers</span>
+  <div class="bf-segmented" role="group" aria-labelledby="pj-path-label" id="pj-path"></div>
+</div>
+<div class="bf-table-card pj-card" id="pj-price-card"></div>
+<p class="pj-summary" id="pj-summary" aria-live="polite"></p>
+```
+
+::::
+:::::
 
 ## Price change by magic number
 
-The line is how far his price moves by Round 5 if the magic number sat at one number through all five rounds.
-Each path's point sits on it where one number would move his price as far as the path's five numbers do, and the dotted line is where he holds his price.
+::::: {.pj-grid}
+:::: {.pj-col}
+
+What magic number would get him where you want him by Round 5?
+Set his score and the price change you're after, and this finds the one magic number that, held through Rounds 1 to 5, gets him there, then sets it against the five paths.
 
 ```{=html}
-<div class="pj-chart-card"><div id="pj-sensitivity" role="img" aria-label="His price change by Round 5 at each magic number"></div></div>
+<div class="pj-seek-inputs">
+  <label class="pj-field">Score each round
+    <input type="text" id="pj-seek-score" inputmode="numeric" autocomplete="off" aria-describedby="pj-seek-wrong">
+  </label>
+  <label class="pj-field">Price change by Round 5
+    <span class="pj-money"><input type="text" id="pj-seek-target" inputmode="numeric" autocomplete="off" aria-describedby="pj-seek-wrong"></span>
+  </label>
+</div>
+<p class="pj-wrong" id="pj-seek-wrong" role="alert" hidden></p>
+<p class="pj-answer"><span class="pj-answer-label">Magic number he needs, held through Rounds 1 to 5</span><span class="pj-answer-value" id="pj-needed" aria-live="polite"></span></p>
+<p class="pj-seek-summary" id="pj-seek-summary" aria-live="polite"></p>
+<div class="bf-table-card pj-card" id="pj-bench-card"></div>
 ```
+
+::: {.bf-table-note}
+A path's number is the one magic number that, held through all five rounds, moves him as far as the path's five numbers do.
+Later rounds count for more in it: by then more of his scores count towards each price change.
+:::
+
+::::
+:::: {.pj-col}
+
+```{=html}
+<div class="pj-chart-card"><div id="pj-seek-chart" role="img" aria-label="His price change by Round 5 at each magic number held through Rounds 1 to 5"></div></div>
+```
+
+::::
+:::::
 
 ::: {.bf-table-note}
 Projections only, from AFL Fantasy's pricing formula: after each round a player's price moves by a share of the gap between his recent scores, weighted to the latest, and the score he is priced at, rounded to $1,000 and never below $230,000.
 2020's quarters were 16 minutes, so its magic numbers are scaled up by a quarter; [Magic numbers](magic_numbers.qmd) has the full history.
+:::
+
 :::
 
 ```{=html}
@@ -288,24 +442,53 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
 (function () {
   const data = PROJECTOR;
   const ROUNDS = data.rounds, BASEMENT = data.basement, START = data.start;
-  // The three paths of magic numbers the prices are worked out under, and the reader's own.
-  // Each wears the same mark in the table as in the chart: `shape` is that mark as SVG.
+  const [LEAST, MOST] = data.yours_range;
+  // Where the goal seek looks for its magic number: far wider than any AFL Fantasy has used.
+  const SEEK = [2000, 20000];
+  // The five paths of magic numbers, in the order every control and table lists them. Each
+  // wears the same mark everywhere: `symbol` in the charts, `shape` as SVG beside its name.
   const PATHS = [
-    { key: "high", name: "High", symbol: "triangle-up", colour: "--bf-fg", shape: '<path d="M5 1 9.5 9h-9z"/>' },
-    { key: "estimate", name: "Estimate", symbol: "circle", colour: "--bf-chart-red", shape: '<circle cx="5" cy="5" r="4.25"/>' },
-    { key: "low", name: "Low", symbol: "triangle-down", colour: "--bf-fg", shape: '<path d="M5 9 9.5 1h-9z"/>' },
-    { key: "yours", name: "Yours", symbol: "diamond", colour: "--bf-chart-blue", shape: '<path d="M5 0 10 5 5 10 0 5z"/>' }
+    { key: "low", name: "Low", words: `the lowest magic numbers of ${data.first_season} to ${data.last_season}`,
+      symbol: "triangle-down", colour: "--bf-fg", shape: '<path d="M5 9 9.5 1h-9z"/>' },
+    { key: "average", name: "Average", words: `the average magic numbers of ${data.first_season} to ${data.last_season}`,
+      symbol: "square", colour: "--bf-chart-amber", shape: '<rect x="1" y="1" width="8" height="8" rx="1"/>' },
+    { key: "estimate", name: "BIT estimate", words: "the BIT estimate",
+      symbol: "circle", colour: "--bf-chart-red", shape: '<circle cx="5" cy="5" r="4.25"/>' },
+    { key: "yours", name: "Yours", words: "your magic numbers",
+      symbol: "diamond", colour: "--bf-chart-blue", shape: '<path d="M5 0 10 5 5 10 0 5z"/>' },
+    { key: "high", name: "High", words: `the highest magic numbers of ${data.first_season} to ${data.last_season}`,
+      symbol: "triangle-up", colour: "--bf-fg", shape: '<path d="M5 1 9.5 9h-9z"/>' }
   ];
-  const state = { player: data.players[0], yours: data.yours };
-  let magicChart = null, sensitivityChart = null, sensitivityNarrow = null;
+  const PATH = Object.fromEntries(PATHS.map(path => [path.key, path]));
+  const state = {
+    player: data.players[0],
+    yours: Array(ROUNDS).fill(data.yours),
+    path: "estimate",
+    // The goal seek's own score and the price change it seeks.
+    score: data.players[0].score,
+    target: 0
+  };
+  let magicChart = null, seekChart = null, seekNarrow = null;
   const narrow = () => window.matchMedia("(max-width: 575.98px)").matches;
 
   const money = v => "$" + Math.round(Math.abs(v)).toLocaleString("en-AU");
   const signed = v => (v > 0 ? "+" : v < 0 ? "-" : "") + money(v);
   const number = v => Math.round(v).toLocaleString("en-AU");
+  const signedNumber = v => (Math.round(v) > 0 ? "+" : Math.round(v) < 0 ? "-" : "") + number(Math.abs(v));
+  const fixed = v => v.toFixed(1);
   const changeClass = v => v > 0 ? "bf-pos" : v < 0 ? "bf-neg" : "bf-na";
-  const pathOf = key => key === "yours" ? [START].concat(Array(ROUNDS).fill(state.yours)) : data.paths[key];
+  const markOf = path => `<svg class="pj-mark" viewBox="0 0 10 10" width="12" height="12" style="fill: var(${path.colour})" aria-hidden="true">${path.shape}</svg>`;
+  const nameOf = path => `<span class="pj-path">${markOf(path)}${path.name}</span>`;
+  const listWords = words => words.length < 2 ? words.join("") : words.slice(0, -1).join(", ") + " and " + words[words.length - 1];
+  const pathOf = key => key === "yours" ? [START].concat(state.yours) : data.paths[key];
   const gameOf = (p, r) => ((data.schedule[p.club_id] || [])[r - 1]) || null;   // null: a bye
+  // A table made as an element, not written as markup, so Quarto never reads it as one to parse.
+  function putTable(card, className, html) {
+    const table = document.createElement("table");
+    table.className = "bf-table " + className;
+    table.innerHTML = html;
+    document.getElementById(card).replaceChildren(table);
+  }
 
   // ── AFL Fantasy's pricing formula ─────────────────────────────────────────
   const getParams = count => data.params.find(p => p.score_count === count);
@@ -325,13 +508,14 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
     const newPrice = exact ? unrounded : Math.round(unrounded / 1000) * 1000;
     return { priceChange: newPrice - price, newPrice: newPrice };
   }
-  // A player's price through the rounds under a path of magic numbers (path[r] for round r).
-  function project(p, path, exact) {
+  // A player's price through the rounds under a path of magic numbers (path[r] for round r),
+  // scoring `score` in every game.
+  function project(p, path, exact, score) {
     let price = p.price;
     const scores = [], rounds = [];
     for (let r = 1; r <= ROUNDS; r++) {
       if (!gameOf(p, r)) { rounds.push({ bye: true, price: price, change: 0, magic: path[r] }); continue; }
-      scores.push(p.score);
+      scores.push(score === undefined ? p.score : score);
       const result = calcPriceChange(scores, price, path[r], exact);
       rounds.push({ price: result.newPrice, change: result.priceChange, magic: path[r] });
       price = result.newPrice;
@@ -339,118 +523,235 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
     return { rounds: rounds, total: price - p.price };
   }
   // His change by the last round with one magic number held through every round.
-  const held = (p, m, exact) => project(p, [START].concat(Array(ROUNDS).fill(m)), exact).total;
+  const held = (p, m, exact, score) => project(p, [START].concat(Array(ROUNDS).fill(m)), exact, score).total;
+  // The highest magic number in [lo, hi] at which f, which never falls as the magic number
+  // rises, is still no more than the target; null where the target is out of f's reach.
+  // (Highest, so a player stuck at the basement price holds it "at this number or lower".)
+  function solve(f, target, lo, hi) {
+    if (target < f(lo) - 0.5 || target > f(hi) + 0.5) return null;
+    for (let i = 0; i < 60; i++) {
+      const mid = (lo + hi) / 2;
+      if (f(mid) <= target) lo = mid; else hi = mid;
+    }
+    return (lo + hi) / 2;
+  }
 
-  // ── The magic number chart: "Yours" follows the box ──────────────────────
+  // ── The magic number chart and table: "Yours" follows the typed numbers ──
   window.bfProjectorMagic = function (el) {
     magicChart = el;
     bfChart(el);
     drawYours();
   };
   function drawYours() {
-    if (magicChart) Plotly.restyle(magicChart, { y: [pathOf("yours")] }, [4]);
+    if (!magicChart) return;
+    const index = magicChart.data.findIndex(trace => trace.name === "Yours");
+    Plotly.restyle(magicChart, { y: [pathOf("yours")] }, [index]);
   }
-
-  // ── The price table and the sentence above it ────────────────────────────
-  function drawTable() {
-    const p = state.player;
-    const runs = PATHS.map(path => Object.assign({ run: project(p, pathOf(path.key)) }, path));
-    let head = "<thead><tr><th></th><th>Start</th>";
+  function drawMagicTable() {
+    let head = "<thead><tr><th>Path</th>";
     for (let r = 1; r <= ROUNDS; r++) head += `<th>R${r}</th>`;
-    head += "<th>By R" + ROUNDS + "</th></tr></thead>";
-
-    let opp = '<tr class="pj-opp"><td>Opponent</td><td></td>', score = '<tr class="pj-score"><td>Score</td><td></td>';
-    for (let r = 1; r <= ROUNDS; r++) {
-      const g = gameOf(p, r);
-      opp += g
-        ? `<td><span class="pj-at" title="${g.home ? "v" : "at"} ${g.opp_name}">${g.home ? "v" : "@"}<img class="bf-logo" src="../assets/team-logos/${g.opp_id}.svg" alt="${g.opp_name}" width="60" height="20"></span></td>`
-        : "<td>Bye</td>";
-      score += `<td>${g ? p.score : "-"}</td>`;
-    }
-    opp += "<td></td></tr>";
-    score += "<td></td></tr>";
-
-    const rows = runs.map(path => {
-      let row = `<tr><td><span class="pj-path"><svg class="pj-mark" viewBox="0 0 10 10" width="12" height="12" style="fill: var(${path.colour})" aria-hidden="true">${path.shape}</svg>${path.name}</span></td>`;
-      row += `<td>${money(p.price)}<span class="pj-sub">at ${number(START)}</span></td>`;
-      path.run.rounds.forEach(round => {
-        row += round.bye
-          ? `<td>${money(round.price)}<span class="pj-sub">Bye</span></td>`
-          : `<td>${money(round.price)}<span class="pj-sub"><span class="${changeClass(round.change)}">${signed(round.change)}</span> at ${number(round.magic)}</span></td>`;
-      });
-      return row + `<td class="pj-total ${changeClass(path.run.total)}">${signed(path.run.total)}</td></tr>`;
+    const rows = PATHS.map(path => {
+      let row = `<tr><td>${nameOf(path)}</td>`;
+      for (let r = 1; r <= ROUNDS; r++) {
+        row += path.key === "yours"
+          ? `<td class="pj-input"><input type="text" inputmode="numeric" autocomplete="off" data-round="${r}" value="${number(state.yours[r - 1])}" aria-label="Your magic number, Round ${r}" aria-describedby="pj-yours-wrong"></td>`
+          : `<td>${number(data.paths[path.key][r])}</td>`;
+      }
+      return row + "</tr>";
     }).join("");
-    // Made as an element, not written as markup, so Quarto never reads it as a table to parse.
-    const table = document.createElement("table");
-    table.className = "bf-table pj-table";
-    table.innerHTML = head + "<tbody>" + opp + score + rows + "</tbody>";
-    document.getElementById("pj-table-card").replaceChildren(table);
+    putTable("pj-magic-card", "pj-magic-table", head + "</tr></thead><tbody>" + rows + "</tbody>");
 
-    // The sentence: where the estimate leaves him, the spread either side, and the magic
-    // number at which he holds his price. With the same score every round, his price drifts
-    // towards magic number x score, so he holds it where the magic number is price / score.
-    const total = key => runs.find(path => path.key === key).run.total;
-    const where = t => t > 0 ? money(t) + " up" : t < 0 ? money(t) + " down" : "where he started";
-    const holds = p.price / p.score;
-    const lowest = Math.min.apply(null, data.paths.low.slice(1)), highest = Math.max.apply(null, data.paths.high.slice(1));
-    const perHundred = Math.round((held(p, 10600) - held(p, 10400)) / 2 / 100) * 100;
-    let holdWords;
-    if (holds < lowest) holdWords = `He would hold his price only at a magic number of ${number(holds)}, below any reached since ${data.first_season}, so he rises whatever it does.`;
-    else if (holds > highest) holdWords = `He would hold his price only at a magic number of ${number(holds)}, above any reached since ${data.first_season}, so he falls whatever it does.`;
-    else holdWords = `He holds his price at a magic number of ${number(holds)}: above it he rises, below it he falls.`;
-    document.getElementById("pj-summary").innerHTML =
-      `Scoring <strong>${p.score}</strong> every round, ${p.name}, ${p.why}, is <strong>${where(total("estimate"))}</strong> by Round ${ROUNDS} on our estimate. ` +
-      `If the magic number runs high he is ${where(total("high"))}; if it runs low, ${where(total("low"))}; at yours, ${where(total("yours"))}. ` +
-      `${holdWords} Each 100 on the magic number moves his Round ${ROUNDS} price by about ${money(perHundred)}.`;
+    // A typed magic number counts once it reads; until then the round keeps its last one,
+    // and the line under the table says what it needs.
+    const wrong = document.getElementById("pj-yours-wrong");
+    const boxes = document.querySelectorAll("#pj-magic-card input");
+    boxes.forEach(box => {
+      const r = Number(box.dataset.round);
+      box.addEventListener("input", () => {
+        const plain = box.value.replace(/[,\s]/g, "");
+        const value = /^\d+$/.test(plain) ? Number(plain) : NaN;
+        const ok = value >= LEAST && value <= MOST;
+        if (ok) box.removeAttribute("aria-invalid"); else box.setAttribute("aria-invalid", "true");
+        const anyWrong = [...boxes].some(b => b.hasAttribute("aria-invalid"));
+        wrong.hidden = !anyWrong;
+        wrong.textContent = anyWrong ? `Type a magic number from ${number(LEAST)} to ${number(MOST)} in each round.` : "";
+        if (!ok) return;
+        state.yours[r - 1] = value;
+        drawYours();
+        drawPrice();
+        drawSeek();
+      });
+      box.addEventListener("blur", () => { if (!box.hasAttribute("aria-invalid")) box.value = number(state.yours[r - 1]); });
+    });
   }
 
-  // ── Price change by magic number ─────────────────────────────────────────
-  function drawSensitivity() {
-    const el = document.getElementById("pj-sensitivity");
+  // ── The player he is, and what he starts at ──────────────────────────────
+  function drawPlayer() {
     const p = state.player;
-    const holds = p.price / p.score;
-    let lo = Math.min(9300, state.yours - 200), hi = Math.max(11100, state.yours + 200);
-    if (holds > 8500 && holds < 12500) { lo = Math.min(lo, holds - 200); hi = Math.max(hi, holds + 200); }
-    // The line and the points' places on it skip the $1,000 rounding, which would make the line
-    // a staircase; the points' words give the rounded figures the table shows.
-    const xs = [], ys = [];
-    for (let i = 0; i <= 120; i++) { const m = lo + (hi - lo) * i / 120; xs.push(m); ys.push(held(p, m, true)); }
-    // Where on the line one number moves his price as far as a path's five do.
-    const along = t => {
-      for (let i = 1; i < xs.length; i++) {
-        const a = ys[i - 1], b = ys[i];
-        if ((t >= a && t <= b) || (t <= a && t >= b)) return b === a ? xs[i] : xs[i - 1] + (xs[i] - xs[i - 1]) * (t - a) / (b - a);
+    document.getElementById("pj-why").textContent = p.why.charAt(0).toUpperCase() + p.why.slice(1) + ".";
+    document.getElementById("pj-fact-price").textContent = money(p.price);
+    document.getElementById("pj-fact-priced-at").textContent = fixed(p.price / START);
+    document.getElementById("pj-fact-score").textContent = p.score;
+    document.getElementById("pj-define").textContent =
+      `Priced at is his price divided by the magic number: the average his price says he is worth. ` +
+      `He starts 2027 priced at ${fixed(p.price / START)}, his ${money(p.price)} divided by ${number(START)}. ` +
+      `A score above what he is priced at lifts his price, and one below drops it.`;
+  }
+
+  // ── His price round by round, under the path the toggle picks ─────────────
+  function drawPathToggle() {
+    const group = document.getElementById("pj-path");
+    group.innerHTML = PATHS.map(path =>
+      `<button type="button" data-path="${path.key}" aria-pressed="${path.key === state.path}">${markOf(path)}${path.name}</button>`).join("");
+    group.querySelectorAll("button").forEach(button => button.addEventListener("click", () => {
+      state.path = button.dataset.path;
+      group.querySelectorAll("button").forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      drawPrice();
+    }));
+  }
+  function drawPrice() {
+    const p = state.player, path = PATH[state.path];
+    const run = project(p, pathOf(path.key));
+    const head = "<thead><tr><th>Round</th><th>Opponent</th><th>Score</th><th>Magic number</th>" +
+                 "<th>Change</th><th>Price</th><th>Priced at</th></tr></thead>";
+    let rows = `<tr class="pj-start"><td>Start</td><td></td><td></td><td>${number(START)}</td><td></td>` +
+               `<td>${money(p.price)}</td><td>${fixed(p.price / START)}</td></tr>`;
+    run.rounds.forEach((round, i) => {
+      const r = i + 1, g = gameOf(p, r);
+      const opp = g
+        ? `<span class="pj-at" title="${g.home ? "v" : "at"} ${g.opp_name}">${g.home ? "v" : "@"}<img class="bf-logo" src="../assets/team-logos/${g.opp_id}.svg" alt="${g.opp_name}" width="60" height="20"></span>`
+        : "Bye";
+      rows += `<tr><td>R${r}</td><td>${opp}</td><td>${g ? p.score : "-"}</td><td>${number(round.magic)}</td>` +
+              `<td class="${changeClass(round.change)}">${signed(round.change)}</td><td>${money(round.price)}</td>` +
+              `<td>${fixed(round.price / round.magic)}</td></tr>`;
+    });
+    const foot = `<tfoot><tr><td>By R${ROUNDS}</td><td></td><td></td><td></td>` +
+                 `<td class="${changeClass(run.total)}">${signed(run.total)}</td><td></td><td></td></tr></tfoot>`;
+    putTable("pj-price-card", "pj-price-table", head + "<tbody>" + rows + "</tbody>" + foot);
+
+    const where = t => t > 0 ? `<strong>${money(t)} up</strong>` : t < 0 ? `<strong>${money(t)} down</strong>` : "<strong>where he started</strong>";
+    const perHundred = Math.round((held(p, 10600) - held(p, 10400)) / 2 / 100) * 100;
+    document.getElementById("pj-summary").innerHTML =
+      `Scoring ${p.score} every round, ${p.name} is ${where(run.total)} by Round ${ROUNDS} on ${path.words}. ` +
+      `Each 100 on the magic number moves his Round ${ROUNDS} price by about ${money(perHundred)}.`;
+  }
+
+  // ── The goal seek: the magic number that gets him to the price change sought ──
+  function seek() {
+    const p = state.player, score = state.score, target = state.target;
+    const f = m => held(p, m, true, score);
+    const needed = solve(f, target, SEEK[0], SEEK[1]);
+    // Stuck at the basement price, he holds it at the number found or any lower one.
+    const orLower = needed !== null && Math.abs(f(needed - 100) - f(needed)) < 1;
+    const runs = PATHS.map(path => {
+      const magic = pathOf(path.key);
+      const exact = project(p, magic, true, score).total;
+      return { path: path, total: project(p, magic, false, score).total, exact: exact, as: solve(f, exact, SEEK[0], SEEK[1]) };
+    });
+    return { p: p, score: score, target: target, f: f, needed: needed, orLower: orLower, runs: runs };
+  }
+
+  function drawSeek() {
+    const s = seek(), p = s.p;
+    const goal = s.target === 0 ? "hold his price" : `be ${money(s.target)} ${s.target > 0 ? "up" : "down"}`;
+    document.getElementById("pj-needed").textContent = s.needed === null ? "None" : number(s.needed) + (s.orLower ? " or lower" : "");
+
+    let words;
+    if (s.needed === null) {
+      if (s.target > s.f(SEEK[1])) words = `Scoring ${s.score} a round, ${p.name} can't rise that far by Round ${ROUNDS}, whatever the magic number.`;
+      else if (p.price + s.target < BASEMENT) words = `${p.name} can't fall below the basement price of ${money(BASEMENT)}, so no magic number takes him ${money(s.target)} down.`;
+      else words = `Scoring ${s.score} a round, ${p.name} can't fall that far by Round ${ROUNDS}, whatever the magic number.`;
+    } else {
+      // The higher the magic number, the further he rises, so a path above the number found
+      // gets him there or better, and one below falls short.
+      const placed = s.runs.filter(run => run.as !== null);
+      const reach = placed.filter(run => run.as >= s.needed - 0.5), miss = placed.filter(run => run.as < s.needed - 0.5);
+      const named = runs => listWords(runs.map(run => run.path.key === "estimate" ? "the BIT estimate" : run.path.name));
+      const ends = s.target === 0 ? "holds his price" : `is ${money(s.target)} ${s.target > 0 ? "up" : "down"}`;
+      words = `Scoring ${s.score} a round, ${p.name} ${ends} by Round ${ROUNDS} with the magic number at ` +
+              `${number(s.needed)}${s.orLower ? " or lower" : ""} through Rounds 1 to ${ROUNDS}. `;
+      if (!miss.length) {
+        const lowest = placed.reduce((a, b) => a.as < b.as ? a : b);
+        words += `That is below all five paths, even ${lowest.path.name}'s ${number(lowest.as)}, so every one gets him there or better.`;
+      } else if (!reach.length) {
+        const highest = placed.reduce((a, b) => a.as > b.as ? a : b);
+        words += `That is above all five paths, even ${highest.path.name}'s ${number(highest.as)}, so none gets him there.`;
+      } else if (miss.length <= reach.length) {
+        words += `That is above ${named(miss)} but below the rest, so every path but ${named(miss)} gets him there or better.`;
+      } else {
+        words += `That is below ${named(reach)} but above the rest, so only ${named(reach)} ` +
+                 (reach.length === 1 ? "gets" : "get") + " him there or better.";
       }
-      return null;
-    };
+    }
+    document.getElementById("pj-seek-summary").textContent = words;
+
+    // Against the five paths.
+    const head = "<thead><tr><th>Path</th><th>Magic number</th><th>Against needed</th><th>By R" + ROUNDS + "</th></tr></thead>";
+    let rows = `<tr class="pj-needed"><td>Needed</td><td>${s.needed === null ? "-" : number(s.needed)}</td><td></td>` +
+               `<td class="${changeClass(s.target)}">${signed(s.target)}</td></tr>`;
+    rows += s.runs.map(run => {
+      const gap = s.needed === null || run.as === null ? null : run.as - s.needed;
+      return `<tr><td>${nameOf(run.path)}</td><td>${run.as === null ? "-" : number(run.as)}</td>` +
+             `<td class="${gap === null ? "" : gap >= -0.5 ? "bf-pos" : "bf-neg"}">${gap === null ? "" : signedNumber(gap)}</td>` +
+             `<td class="${changeClass(run.total)}">${signed(run.total)}</td></tr>`;
+    }).join("");
+    putTable("pj-bench-card", "pj-bench-table", head + "<tbody>" + rows + "</tbody>");
+
+    drawSeekChart(s);
+  }
+
+  function drawSeekChart(s) {
+    const el = document.getElementById("pj-seek-chart");
+    const p = s.p;
+    // The range: every path's number and the one needed, with room either side.
+    const placed = s.runs.filter(run => run.as !== null);
+    const marks = placed.map(run => run.as);
+    const neededShown = s.needed !== null && s.needed >= 6000 && s.needed <= 15000;
+    if (neededShown) marks.push(s.needed);
+    let lo = Math.min.apply(null, marks) - 250, hi = Math.max.apply(null, marks) + 250;
+    if (hi - lo < 1400) { const mid = (lo + hi) / 2; lo = mid - 700; hi = mid + 700; }
+    lo = Math.floor(lo / 100) * 100; hi = Math.ceil(hi / 100) * 100;
+    // The line skips the $1,000 rounding, which would make it a staircase; the points' words
+    // give the rounded figures the tables show.
+    const xs = [], ys = [];
+    for (let i = 0; i <= 120; i++) { const m = lo + (hi - lo) * i / 120; xs.push(m); ys.push(s.f(m)); }
     const c = bfChart.colour;
     const traces = [{
-      x: xs, y: ys, type: "scatter", mode: "lines", name: "One number all five rounds",
+      // The x axis's title names the line, so the legend lists only the paths.
+      x: xs, y: ys, type: "scatter", mode: "lines", name: "One number held all five rounds", showlegend: false,
       line: { color: c("--bf-chart-recent"), width: 2 },
       hovertemplate: "Magic number %{x:,.0f}<br>%{y:+$,.0f} by Round " + ROUNDS + "<extra></extra>"
-    }].concat(PATHS.map(path => {
-      const total = project(p, pathOf(path.key)).total, exact = project(p, pathOf(path.key), true).total;
-      const x = path.key === "yours" ? state.yours : along(exact);
-      return {
-        x: [x], y: [exact], type: "scatter", mode: "markers", name: path.name,
-        marker: { color: c(path.colour), symbol: path.symbol, size: 14, line: { color: c("--bf-bg"), width: 2 } },
-        text: [`${path.name}: ${signed(total)} by Round ${ROUNDS}` + (path.key === "yours" ? `, at ${number(state.yours)}` : `<br>as far as ${number(x)} held all five rounds`)],
-        hovertemplate: "%{text}<extra></extra>"
-      };
-    }));
+    }].concat(placed.map(run => ({
+      x: [run.as], y: [run.exact], type: "scatter", mode: "markers", name: run.path.name,
+      marker: { color: c(run.path.colour), symbol: run.path.symbol, size: 14, line: { color: c("--bf-bg"), width: 2 } },
+      text: [`${run.path.name}: ${signed(run.total)} by Round ${ROUNDS}<br>as far as ${number(run.as)} held all five rounds`],
+      hovertemplate: "%{text}<extra></extra>"
+    })));
+    const rule = c("--bf-hairline-strong"), muted = c("--bf-muted-fg");
     const shapes = [], annotations = [];
-    if (holds >= lo && holds <= hi) {
-      shapes.push({ type: "line", layer: "below", xref: "x", yref: "paper", x0: holds, x1: holds, y0: 0, y1: 1,
-                    line: { color: c("--bf-muted-fg"), width: 1, dash: "dot" } });
-      annotations.push({ xref: "x", yref: "paper", x: holds, y: 1, yanchor: "bottom", showarrow: false,
-                         text: "Holds his price at " + number(holds), font: { size: 12, color: c("--bf-muted-fg") } });
+    const targetShown = s.target >= Math.min.apply(null, ys) && s.target <= Math.max.apply(null, ys);
+    if (targetShown) {
+      shapes.push({ type: "line", layer: "below", xref: "paper", yref: "y", x0: 0, x1: 1, y0: s.target, y1: s.target,
+                    line: { color: muted, width: 1, dash: "dash" } });
+    }
+    if (neededShown) {
+      shapes.push({ type: "line", layer: "below", xref: "x", yref: "paper", x0: s.needed, x1: s.needed, y0: 0, y1: 1,
+                    line: { color: muted, width: 1, dash: "dot" } });
+      annotations.push({ xref: "x", yref: "paper", x: s.needed, y: 1, yanchor: "bottom", showarrow: false,
+                         text: "Needs " + number(s.needed), font: { size: 12, color: c("--bf-fg") } });
+      // Under the paths' marks, so a path that lands on it still shows.
+      traces.splice(1, 0, {
+        x: [s.needed], y: [s.target], type: "scatter", mode: "markers", name: "Needed", showlegend: false,
+        marker: { color: c("--bf-bg"), symbol: "circle", size: 14, line: { color: c("--bf-fg"), width: 2 } },
+        text: [`Needed: ${number(s.needed)} held all five rounds<br>for ${signed(s.target)} by Round ${ROUNDS}`],
+        hovertemplate: "%{text}<extra></extra>"
+      });
     }
     // Plotly.react replaces the whole layout, so it carries the theme's inks itself.
-    const rule = c("--bf-hairline-strong");
     const small = narrow();
-    sensitivityNarrow = small;
+    seekNarrow = small;
     const layout = {
-      font: { family: bfChart.family(), size: 12, color: c("--bf-muted-fg") },
+      font: { family: bfChart.family(), size: 12, color: muted },
       paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
       // The axes widen the margins to fit their labels and titles (automargin), from these.
       // (A margin of 0 loses the titles' standoff, so the title runs into the labels.)
@@ -467,47 +768,141 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
       hoverlabel: { bgcolor: c("--bf-pane"), bordercolor: rule, font: { family: bfChart.family(), size: 13, color: c("--bf-fg") } }
     };
     Plotly.react(el, traces, layout, { displayModeBar: false, responsive: true });
-    if (!sensitivityChart) {
-      sensitivityChart = el;
+    if (!seekChart) {
+      seekChart = el;
       // A phone gets shorter axis titles: draw afresh when the window crosses that width.
-      bfChart(el, { redraw: drawSensitivity, fit: () => { if (narrow() !== sensitivityNarrow) drawSensitivity(); } });
+      bfChart(el, { redraw: () => drawSeekChart(seek()), fit: () => { if (narrow() !== seekNarrow) drawSeekChart(seek()); } });
     }
   }
 
-  function drawAll() {
-    drawTable();
-    drawSensitivity();
+  // ── The player pick-list, as the BIT app's: Down, Enter or Space on the button opens it,
+  // Up and Down move the mark, Home and End go to the ends, a letter goes to the next name
+  // it starts, Enter or Space picks, and Escape, Tab or a press outside close it unchanged.
+  function pickList(onPick) {
+    const button = document.getElementById("pj-player"), list = document.getElementById("pj-player-list");
+    const options = [...list.querySelectorAll('[role="option"]')];
+    let chosen = 0, marked = 0;
+    function mark(at) {
+      marked = at;
+      options.forEach((option, i) => option.classList.toggle("pj-marked", i === at));
+      list.setAttribute("aria-activedescendant", options[at].id);
+      options[at].scrollIntoView({ block: "nearest" });
+    }
+    function open() {
+      list.hidden = false;
+      button.setAttribute("aria-expanded", "true");
+      // Under the button, or above it where there is more room there, and never taller than
+      // the room on its side, so it stays inside the window.
+      const at = button.getBoundingClientRect();
+      const below = window.innerHeight - at.bottom - 18, above = at.top - 18 - 56;   // 56: the fixed navbar
+      list.style.maxHeight = "";
+      const wanted = list.scrollHeight + 2;
+      const up = wanted > below && above > below;
+      list.classList.toggle("pj-above", up);
+      list.style.maxHeight = Math.max(160, Math.min(wanted, up ? above : below)) + "px";
+      mark(chosen);
+      list.focus({ preventScroll: true });
+    }
+    function close(focus) {
+      if (list.hidden) return;
+      list.hidden = true;
+      button.setAttribute("aria-expanded", "false");
+      list.removeAttribute("aria-activedescendant");
+      if (focus) button.focus();
+    }
+    function pick(at) {
+      close(true);
+      if (at === chosen) return;
+      options[chosen].setAttribute("aria-selected", "false");
+      options[at].setAttribute("aria-selected", "true");
+      chosen = at;
+      document.getElementById("pj-player-shown").innerHTML = options[at].querySelector(".pj-pick-face").outerHTML;
+      onPick(Number(options[at].dataset.index));
+    }
+    button.addEventListener("click", () => list.hidden ? open() : close(true));
+    button.addEventListener("keydown", event => {
+      if (!list.hidden || (event.key !== "ArrowDown" && event.key !== "ArrowUp")) return;
+      event.preventDefault();
+      open();
+    });
+    list.addEventListener("keydown", event => {
+      const last = options.length - 1;
+      const to = event.key === "ArrowDown" ? Math.min(marked + 1, last)
+        : event.key === "ArrowUp" ? Math.max(marked - 1, 0)
+        : event.key === "Home" ? 0 : event.key === "End" ? last : null;
+      if (to !== null) { event.preventDefault(); mark(to); return; }
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); pick(marked); return; }
+      if (event.key === "Escape") { event.preventDefault(); close(true); return; }
+      if (event.key === "Tab") { close(true); return; }
+      if (/^[a-z]$/i.test(event.key)) {
+        for (let step = 1; step <= options.length; step++) {
+          const at = (marked + step) % options.length;
+          if (options[at].textContent.trim().toLowerCase().startsWith(event.key.toLowerCase())) { mark(at); break; }
+        }
+      }
+    });
+    options.forEach((option, at) => {
+      option.addEventListener("mousedown", event => event.preventDefault());
+      option.addEventListener("mousemove", () => { if (marked !== at) mark(at); });
+      option.addEventListener("click", () => pick(at));
+    });
+    document.addEventListener("mousedown", event => {
+      if (!button.contains(event.target) && !list.contains(event.target)) close(false);
+    });
   }
 
-  // ── Controls ──────────────────────────────────────────────────────────────
+  // ── The goal seek's boxes ────────────────────────────────────────────────
+  function seekBoxes() {
+    const scoreBox = document.getElementById("pj-seek-score"), targetBox = document.getElementById("pj-seek-target");
+    const wrong = document.getElementById("pj-seek-wrong");
+    const showTarget = v => (v < 0 ? "-" : "") + number(Math.abs(v));
+    scoreBox.value = state.score;
+    targetBox.value = showTarget(state.target);
+    // A score is a whole number up to 250; a price change is dollars, written as 20,000,
+    // -20,000 or 20k, up to $500,000 either way.
+    const readScore = text => /^\d{1,3}$/.test(text.trim()) && Number(text) <= 250 ? Number(text) : null;
+    function readTarget(text) {
+      const plain = text.replace(/[\s,$]/g, "").toLowerCase();
+      const match = plain.match(/^([+-]?)(\d+(?:\.\d+)?)(k?)$/);
+      if (!match) return null;
+      const value = Number(match[2]) * (match[3] ? 1000 : 1) * (match[1] === "-" ? -1 : 1);
+      return Math.abs(value) <= 500000 ? Math.round(value) : null;
+    }
+    function check() {
+      const score = readScore(scoreBox.value), target = readTarget(targetBox.value);
+      [[scoreBox, score], [targetBox, target]].forEach(([box, value]) => {
+        if (value === null) box.setAttribute("aria-invalid", "true"); else box.removeAttribute("aria-invalid");
+      });
+      const problems = [];
+      if (score === null) problems.push("a score from 0 to 250");
+      if (target === null) problems.push("a price change such as 20,000, -20,000 or 20k, up to $500,000");
+      wrong.hidden = !problems.length;
+      wrong.textContent = problems.length ? "Type " + problems.join(", and ") + "." : "";
+      if (score !== null) state.score = score;
+      if (target !== null) state.target = target;
+      drawSeek();
+    }
+    scoreBox.addEventListener("input", check);
+    targetBox.addEventListener("input", check);
+    scoreBox.addEventListener("blur", () => { if (!scoreBox.hasAttribute("aria-invalid")) scoreBox.value = state.score; });
+    targetBox.addEventListener("blur", () => { if (!targetBox.hasAttribute("aria-invalid")) targetBox.value = showTarget(state.target); });
+    return () => { scoreBox.value = state.score; scoreBox.removeAttribute("aria-invalid"); check(); };
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
-    const buttons = document.querySelectorAll(".pj-player");
-    buttons.forEach(button => button.addEventListener("click", () => {
-      buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
-      state.player = data.players[Number(button.dataset.index)];
-      drawAll();
-    }));
-
-    // A typed magic number counts once it reads; until then the last one stays, and the
-    // box says what it needs.
-    const box = document.getElementById("pj-yours"), wrong = document.getElementById("pj-yours-wrong");
-    const [least, most] = data.yours_range;
-    box.value = number(state.yours);
-    box.addEventListener("input", () => {
-      const plain = box.value.replace(/[,\s]/g, "");
-      const value = /^\d+$/.test(plain) ? Number(plain) : NaN;
-      const ok = value >= least && value <= most;
-      wrong.hidden = ok || plain === "";
-      wrong.textContent = ok ? "" : `Type a magic number from ${number(least)} to ${number(most)}.`;
-      if (ok) box.removeAttribute("aria-invalid"); else box.setAttribute("aria-invalid", "true");
-      if (!ok) return;
-      state.yours = value;
-      drawYours();
-      drawAll();
+    drawMagicTable();
+    drawPathToggle();
+    const resetScore = seekBoxes();
+    pickList(index => {
+      state.player = data.players[index];
+      state.score = state.player.score;
+      drawPlayer();
+      drawPrice();
+      resetScore();
     });
-    box.addEventListener("blur", () => { if (!box.hasAttribute("aria-invalid")) box.value = number(state.yours); });
-
-    drawAll();
+    drawPlayer();
+    drawPrice();
+    drawSeek();
   });
 })();
 </script>

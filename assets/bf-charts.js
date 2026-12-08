@@ -6,6 +6,7 @@
 //
 //   meta: {colour: "--bf-chart-red"}                            its line and markers
 //   meta: {colour: "--bf-chart-recent", fill: "--bf-chart-band"} and the area it fills
+//   meta: {colour: "--bf-chart-recent", marker: "--bf-fg"}      its markers in another colour
 //   meta: {ramp: ["--bf-chart-old", "--bf-chart-recent", 0.25]}  a step along a ramp
 //
 // The chart's text, axis lines, grid and hover labels take the theme's own inks.
@@ -42,15 +43,21 @@
   }
 
   function paint(el) {
-    var indices = [], lines = [], fills = [];
+    var indices = [], lines = [], markers = [], fills = [];
     el.data.forEach(function (trace, i) {
       var meta = trace.meta;
       if (!meta || typeof meta !== "object" || (!meta.colour && !meta.ramp)) return;
       indices.push(i);
-      lines.push(meta.ramp ? mix(colour(meta.ramp[0]), colour(meta.ramp[1]), meta.ramp[2]) : colour(meta.colour));
+      var line = meta.ramp ? mix(colour(meta.ramp[0]), colour(meta.ramp[1]), meta.ramp[2]) : colour(meta.colour);
+      lines.push(line);
+      markers.push(meta.marker ? colour(meta.marker) : line);
       fills.push(meta.fill ? colour(meta.fill) : "rgba(0,0,0,0)");
     });
-    if (indices.length) Plotly.restyle(el, { "line.color": lines, "marker.color": lines, fillcolor: fills }, indices);
+    // R's plotly gives each marker an outline in its own default colours, so that takes the
+    // marker's colour too.
+    if (indices.length) {
+      Plotly.restyle(el, { "line.color": lines, "marker.color": markers, "marker.line.color": markers, fillcolor: fills }, indices);
+    }
     var rule = colour("--bf-hairline-strong");
     Plotly.relayout(el, {
       "font.family": family(),
