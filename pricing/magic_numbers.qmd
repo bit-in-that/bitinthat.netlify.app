@@ -93,7 +93,7 @@ div(class = "bf-chart-themed", chart)
 ::: {.bf-table-note}
 Hover over a line to see its season, and double-click a season in the legend to show it on its own.
 Round 0 is the starting number: the Opening Round's prices move together with Round 1's, so they count as Round 1.
-2020's quarters were 16 minutes, so its scores, and the 2021 prices set from them, are scaled up by a quarter to match a full game.
+2020's quarters were 16 minutes, so its scores are scaled up by a quarter to match a full game, both in 2020's magic numbers and in 2021's starting number.
 An average is drawn for a round only when at least half of its seasons reached that round.
 :::
 

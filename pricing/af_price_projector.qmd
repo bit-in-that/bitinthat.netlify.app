@@ -420,7 +420,7 @@ Later rounds count for more in it: by then more of his scores count towards each
 
 ::: {.bf-table-note}
 Projections only, from AFL Fantasy's pricing formula: after each round a player's price moves by a share of the gap between his recent scores, weighted to the latest, and the score he is priced at, rounded to $1,000 and never below $230,000.
-2020's quarters were 16 minutes, so its magic numbers are scaled up by a quarter; [Magic numbers](magic_numbers.qmd) has the full history.
+[Magic numbers](magic_numbers.qmd) has the full history, and how 2020's shorter quarters are allowed for.
 :::
 
 ::::
@@ -436,18 +436,18 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
   // Where the goal seek looks for its magic number: far wider than any AFL Fantasy has used.
   const SEEK = [2000, 20000];
   // The five paths of magic numbers, in the order every control and table lists them. Each
-  // wears the same mark everywhere: `symbol` in the charts, `shape` as SVG beside its name.
+  // wears the same mark everywhere: `shape`, as SVG beside its name, matches its chart marker.
   const PATHS = [
     { key: "low", name: "Low", words: `the lowest magic numbers of ${data.first_season} to ${data.last_season}`,
-      symbol: "triangle-down", colour: "--bf-fg", shape: '<path d="M5 9 9.5 1h-9z"/>' },
+      colour: "--bf-fg", shape: '<path d="M5 9 9.5 1h-9z"/>' },
     { key: "average", name: "Average", words: `the average magic numbers of ${data.first_season} to ${data.last_season}`,
-      symbol: "square", colour: "--bf-chart-amber", shape: '<rect x="1" y="1" width="8" height="8" rx="1"/>' },
+      colour: "--bf-chart-amber", shape: '<rect x="1" y="1" width="8" height="8" rx="1"/>' },
     { key: "estimate", name: "BIT estimate", words: "the BIT estimate",
-      symbol: "circle", colour: "--bf-chart-red", shape: '<circle cx="5" cy="5" r="4.25"/>' },
+      colour: "--bf-chart-red", shape: '<circle cx="5" cy="5" r="4.25"/>' },
     { key: "yours", name: "Yours", words: "your magic numbers",
-      symbol: "diamond", colour: "--bf-chart-blue", shape: '<path d="M5 0 10 5 5 10 0 5z"/>' },
+      colour: "--bf-chart-blue", shape: '<path d="M5 0 10 5 5 10 0 5z"/>' },
     { key: "high", name: "High", words: `the highest magic numbers of ${data.first_season} to ${data.last_season}`,
-      symbol: "triangle-up", colour: "--bf-fg", shape: '<path d="M5 1 9.5 9h-9z"/>' }
+      colour: "--bf-fg", shape: '<path d="M5 1 9.5 9h-9z"/>' }
   ];
   const PATH = Object.fromEntries(PATHS.map(path => [path.key, path]));
   const state = {
