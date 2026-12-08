@@ -631,32 +631,35 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
     // The furthest he can fall. Stuck there (at the basement price), he finishes the same at
     // the number found or any lower one.
     const floor = f(SEEK[0]);
-    const orLower = target === floor;
+    const any = floor === f(SEEK[1]);
+    const orLower = !any && target === floor;
     const needed = target < floor || target > f(SEEK[1]) ? null
       : orLower ? highest(f, floor) : highest(f, target - 1) + 1;
     const runs = PATHS.map(path => {
       const magic = pathOf(path.key);
       const total = project(p, magic, false, score).total;
-      // The held numbers that finish him where this path does run from `from` to `to`, none
-      // where rounding steps over its total; of them, the one nearest it before rounding.
+      // The held numbers that finish him where this path does run from `from` to `to`; of
+      // them, the one nearest it before rounding.
       const from = highest(f, total - 1) + 1, to = highest(f, total);
       const near = highest(smooth, project(p, magic, true, score).total);
-      const as = total === floor ? to
-        : from > to ? (total >= target ? from : to)
-        : Math.min(Math.max(near, from), to);
-      return { path: path, total: total, as: as, label: number(as) + (total === floor ? " or lower" : "") };
+      const as = total === floor ? to : Math.min(Math.max(near, from), to);
+      const label = any ? "any" : number(as) + (total === floor ? " or lower" : "");
+      return { path: path, total: total, as: as, label: label };
     });
     const ends = needed === null ? target : f(needed);
-    return { p: p, score: score, target: target, f: f, needed: needed, orLower: orLower, ends: ends, runs: runs };
+    return { p: p, score: score, target: target, f: f, floor: floor, any: any, needed: needed, orLower: orLower, ends: ends, runs: runs };
   }
 
   function drawSeek() {
     const s = seek(), p = s.p;
-    const needed = s.needed === null ? null : number(s.needed) + (s.orLower ? " or lower" : "");
+    const needed = s.needed === null ? null : s.any ? "any" : number(s.needed) + (s.orLower ? " or lower" : "");
     document.getElementById("pj-needed").textContent = needed === null ? "None" : needed;
+    const finishes = total => total === 0 ? "holds his price" : `is ${money(total)} ${total > 0 ? "up" : "down"}`;
 
     let words;
-    if (s.needed === null) {
+    if (s.any) {
+      words = `Scoring ${s.score} a round, ${p.name} ${finishes(s.floor)} by Round ${ROUNDS} whatever the magic number: at that score it makes no difference.`;
+    } else if (s.needed === null) {
       if (s.target > s.f(SEEK[1])) words = `Scoring ${s.score} a round, ${p.name} can't rise that far by Round ${ROUNDS}, whatever the magic number.`;
       else if (p.price + s.target < BASEMENT) words = `${p.name} can't fall below the basement price of ${money(BASEMENT)}, so no magic number takes him ${money(s.target)} down.`;
       else words = `Scoring ${s.score} a round, ${p.name} can't fall that far by Round ${ROUNDS}, whatever the magic number.`;
@@ -666,8 +669,7 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
       const reach = s.runs.filter(run => run.total >= s.target), miss = s.runs.filter(run => run.total < s.target);
       const clear = reach.every(run => run.as > s.needed);
       const named = runs => listWords(runs.map(run => run.path.key === "estimate" ? "the BIT estimate" : run.path.name));
-      const ends = s.ends === 0 ? "holds his price" : `is ${money(s.ends)} ${s.ends > 0 ? "up" : "down"}`;
-      words = `Scoring ${s.score} a round, ${p.name} ${ends} by Round ${ROUNDS} with the magic number at ` +
+      words = `Scoring ${s.score} a round, ${p.name} ${finishes(s.ends)} by Round ${ROUNDS} with the magic number at ` +
               `${needed} through Rounds 1 to ${ROUNDS}. `;
       if (s.orLower) {
         words += "He can't finish any lower than that, so every path gets him there or better.";
@@ -693,7 +695,7 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
     let rows = `<tr class="pj-needed"><td>Needed</td><td>${needed === null ? "-" : needed}</td><td></td>` +
                `<td class="${changeClass(s.ends)}">${signed(s.ends)}</td></tr>`;
     rows += s.runs.map(run => {
-      const gap = s.needed === null ? "" : signedNumber(run.as - s.needed);
+      const gap = s.needed === null || s.any ? "" : signedNumber(run.as - s.needed);
       return `<tr><td>${nameOf(run.path)}</td><td>${run.label}</td>` +
              `<td class="${s.needed === null ? "" : run.total >= s.target ? "bf-pos" : "bf-neg"}">${gap}</td>` +
              `<td class="${changeClass(run.total)}">${signed(run.total)}</td></tr>`;
