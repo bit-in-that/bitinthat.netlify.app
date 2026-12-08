@@ -206,6 +206,9 @@ $$
 $$
 
 
+<!-- The script builds the Top 5 table from a string, which Quarto would otherwise try to parse as a table. -->
+::: {html-table-processing="none"}
+
 ```{=html}
 
 <style>
@@ -572,3 +575,5 @@ document.addEventListener('DOMContentLoaded', function() {
 </script>
 
 ```
+
+:::
