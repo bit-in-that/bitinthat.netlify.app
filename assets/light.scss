@@ -33,6 +33,9 @@ body.quarto-light {
   --bf-pos: #047857;
   --bf-neg: #B91C1C;
   --bf-paper: #FFFFFF;
+  --bf-pane: #FFFFFF;
+  --bf-scrim: rgb(17 18 20 / 24%);
+  --bf-shadow-pane: -12px 0 32px rgb(17 18 20 / 10%);
 }
 
 .sourceCode, .bi-github, .darkModeOnly { display: none !important; }

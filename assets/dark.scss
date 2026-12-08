@@ -33,6 +33,9 @@ body.quarto-dark {
   --bf-pos: #34D399;
   --bf-neg: #F87171;
   --bf-paper: #FFFFFF;
+  --bf-pane: #141416;
+  --bf-scrim: rgb(0 0 0 / 55%);
+  --bf-shadow-pane: -12px 0 32px rgb(0 0 0 / 45%);
 }
 
 .sourceCode, .bi-github, .darkModeOnly { display: block !important; }

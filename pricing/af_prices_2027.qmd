@@ -1,6 +1,6 @@
 ---
 title: "2027 AFL Fantasy prices"
-subtitle: "Every listed player's starting price and position, and how the price was set."
+subtitle: "Every listed player's starting price and position, with his discount and his last two seasons."
 execute:
   echo: false
   warning: false
@@ -17,55 +17,117 @@ prices <- read.csv("../data/af_prices_2027.csv", stringsAsFactors = FALSE)
 magic <- read.csv("../data/af_magic_numbers.csv")
 start_2027 <- magic$magic_number[magic$season == 2027 & magic$round == 0]
 
-# The pricing rule in a few words: "10+ games: 2026 average" stays as it is; the
-# longer notes lose their working.
-short_rule <- function(note) {
-  note <- sub("^no AFL Fantasy average \\(draftee or unproven\\): draft-pick or basement price$",
-              "No average yet: draft-pick or basement price", note)
-  note <- sub("the higher of the 2025/2026 averages$", "his better 2025 or 2026 average", note)
-  note <- sub("^1 games:", "1 game:", note)
-  note <- sub("^missed 2026:", "Missed 2026:", note)
-  note <- sub("^two\\+ seasons out:", "Two or more seasons out:", note)
-  note
-}
-
 table_data <- prices |>
-  mutate(rule = short_rule(rule_note)) |>
-  select(player, badge, club_abbr, club_id, club_2027, position, price_2027, priced_at,
-         avg_2026, games_2026, change_from_2026, rule) |>
+  select(player, badge, club_abbr, club_id, club_2027, position, price_2027, priced_at, discount,
+         avg_2026, games_2026, avg_2025, games_2025) |>
   arrange(desc(price_2027))
 
 money <- function(value) paste0("$", formatC(value, format = "d", big.mark = ","))
+fmt_int <- function(x) format(round(x), big.mark = ",")
 ```
 
-AFL Fantasy set its 2027 prices at a starting magic number of **`r format(round(start_2027), big.mark = ",")`**: a player who played 10 or more games in 2026 is priced at his 2026 average, so his price is that average times `r format(round(start_2027), big.mark = ",")`.
-Players with fewer games, or none, are discounted by the rules in the last column.
+AFL Fantasy set its 2027 prices at a starting magic number of **`r fmt_int(start_2027)`**: a player who played 10 or more games in 2026 is priced at his 2026 average, so his price is that average times `r fmt_int(start_2027)`.
+A player with fewer games is discounted 3% for each game short of 10, off the higher of his 2025 and 2026 averages.
+A player who missed 2026 is 30% off his 2025 average, one out for two or more seasons is 35% off his last, and a draftee is priced by his draft pick.
 [How AFL Fantasy pricing works](../ownership/afl_fantasy_pricing.qmd) explains the magic number, and [Magic numbers](magic_numbers.qmd) shows how it falls through a season.
 
 ```{r controls}
 clubs <- table_data |> distinct(club_id, club_2027) |> arrange(club_2027)
 
-div(
-  class = "bf-controls",
-  tags$input(type = "search", id = "price-search", placeholder = "Search players",
-             `aria-label` = "Search players", autocomplete = "off"),
+# The number columns the Filter pane can narrow, each to an at-least and an at-most.
+# `name` is how a chip names the filter once it is on; `counts` marks a count, whose
+# upper end reads "or fewer" rather than "or less".
+filter_fields <- list(
+  list(group = "2027", key = "price_2027", label = "Price ($)", name = "Price", unit = "$"),
+  list(group = "2027", key = "priced_at", label = "Priced at", name = "Priced at"),
+  list(group = "2027", key = "discount", label = "Discount (%)", name = "Discount", unit = "%"),
+  list(group = "2026", key = "avg_2026", label = "Average", name = "2026 average"),
+  list(group = "2026", key = "games_2026", label = "Games", name = "2026 games", counts = TRUE),
+  list(group = "2025", key = "avg_2025", label = "Average", name = "2025 average"),
+  list(group = "2025", key = "games_2025", label = "Games", name = "2025 games", counts = TRUE)
+)
+
+icon <- function(paths, size = 14) {
+  HTML(sprintf(paste0('<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 24 24" fill="none" ',
+                      'stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ',
+                      'aria-hidden="true">%s</svg>'), size, size, paths))
+}
+sliders_icon <- icon(paste0('<path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3"/>',
+                            '<path d="M14 2v4M8 10v4M16 18v4"/>'))
+close_icon <- function(size) icon('<path d="M18 6 6 18M6 6l12 12"/>', size)
+
+number_box <- function(field, end) {
+  tags$input(type = "text", inputmode = "decimal", autocomplete = "off", `data-end` = end,
+             placeholder = if (end == "min") "At least" else "At most",
+             `aria-label` = paste(field$name, if (end == "min") "at least" else "at most"))
+}
+range_row <- function(field) {
   div(
-    class = "bf-segmented", role = "group", `aria-label` = "Position", id = "position-toggle",
-    lapply(c("All", "DEF", "MID", "RUC", "FWD"), function(position) {
-      tags$button(type = "button", `data-position` = if (position == "All") "" else position,
-                  `aria-pressed` = if (position == "All") "true" else "false", position)
-    })
+    class = "bf-range", `data-key` = field$key, `data-name` = field$name,
+    `data-unit` = if (is.null(field$unit)) "" else field$unit,
+    `data-counts` = if (isTRUE(field$counts)) "true" else "false",
+    div(class = "bf-range-line",
+        span(class = "bf-range-label", field$label),
+        number_box(field, "min"), span(class = "bf-range-to", `aria-hidden` = "true", "to"), number_box(field, "max")),
+    p(class = "bf-range-wrong", role = "alert", hidden = NA)
+  )
+}
+groups <- unique(vapply(filter_fields, `[[`, "", "group"))
+
+tagList(
+  div(
+    class = "bf-controls",
+    tags$input(type = "search", id = "price-search", placeholder = "Search players",
+               `aria-label` = "Search players", autocomplete = "off"),
+    div(
+      class = "bf-segmented", role = "group", `aria-label` = "Position", id = "position-toggle",
+      lapply(c("All", "DEF", "MID", "RUC", "FWD"), function(position) {
+        tags$button(type = "button", `data-position` = if (position == "All") "" else position,
+                    `aria-pressed` = if (position == "All") "true" else "false", position)
+      })
+    ),
+    tags$select(
+      id = "club-select", `aria-label` = "Club",
+      tags$option(value = "", "All clubs"),
+      lapply(seq_len(nrow(clubs)), function(i) tags$option(value = clubs$club_id[i], clubs$club_2027[i]))
+    ),
+    tags$button(type = "button", id = "price-filter-open", class = "bf-button bf-button-compact",
+                `aria-haspopup` = "dialog", `aria-expanded` = "false", `aria-controls` = "price-filter",
+                sliders_icon, "Filter"),
+    span(class = "bf-count", id = "price-count")
   ),
-  tags$select(
-    id = "club-select", `aria-label` = "Club",
-    tags$option(value = "", "All clubs"),
-    lapply(seq_len(nrow(clubs)), function(i) tags$option(value = clubs$club_id[i], clubs$club_2027[i]))
-  ),
-  span(class = "bf-count", id = "price-count")
+  tags$ul(class = "bf-chips", id = "price-chips", `aria-label` = "Filters on", hidden = NA),
+  div(class = "bf-scrim", id = "price-filter-scrim", hidden = NA),
+  div(
+    id = "price-filter", class = "bf-pane", role = "dialog", `aria-modal` = "true",
+    `aria-labelledby` = "price-filter-title", tabindex = "-1", hidden = NA,
+    div(class = "bf-pane-head",
+        div(class = "bf-pane-title", id = "price-filter-title", role = "heading", `aria-level` = "2", "Filter"),
+        tags$button(type = "button", id = "price-filter-clear", class = "bf-button bf-button-compact bf-button-ghost",
+                    hidden = NA, "Clear all"),
+        tags$button(type = "button", id = "price-filter-close", class = "bf-icon-button", `aria-label` = "Close",
+                    close_icon(16))),
+    div(class = "bf-pane-body",
+        lapply(groups, function(group) {
+          div(role = "group", `aria-label` = group,
+              div(class = "bf-pane-group", `aria-hidden` = "true", group),
+              lapply(Filter(function(field) field$group == group, filter_fields), range_row))
+        })),
+    div(class = "bf-pane-foot",
+        span(class = "bf-pane-count", id = "price-filter-count", `aria-live` = "polite"),
+        tags$button(type = "button", id = "price-filter-apply", class = "bf-button bf-button-primary", "Apply"))
+  )
 )
 ```
 
 ```{r table}
+# A number column: right-aligned, largest first when sorted, a dash for no value, and the
+# players with no value always at the bottom.
+number_col <- function(name, minWidth = 84, ...) {
+  colDef(name = name, align = "right", minWidth = minWidth, defaultSortOrder = "desc", na = "-",
+         sortNALast = TRUE, ...)
+}
+
 reactable(
   table_data,
   elementId = "prices-2027",
@@ -74,105 +136,289 @@ reactable(
   showPageInfo = FALSE,
   highlight = TRUE,
   compact = TRUE,
-  # The page's own search box, toggles and club menu drive the table (the script below),
-  # so its built-in search box and filter row stay hidden.
-  class = "bf-driven",
+  # The page's search box, toggles, club menu and Filter pane drive the table through its
+  # search (the script below), so its built-in search box stays hidden. Its rows are a
+  # little taller than the site's other tables, to hold the larger badges and logos.
+  class = "bf-driven bf-player-table",
   searchable = TRUE,
-  searchMethod = JS("function(rows, columnIds, searchValue) {
-    var value = searchValue.toLowerCase();
-    return rows.filter(function(row) { return row.values.player.toLowerCase().indexOf(value) !== -1 })
+  searchMethod = JS("function(rows, columnIds, filters) {
+    return rows.filter(function(row) { return window.bfPriceKeep(row.values, filters) })
   }"),
+  defaultColDef = colDef(vAlign = "center"),
   columns = list(
     player = colDef(
-      name = "Player", sticky = "left", minWidth = 250,
+      name = "Player", sticky = "left", minWidth = 236,
       cell = function(value, index) {
         span(class = "bf-player",
              img(class = "bf-badge", src = paste0("../assets/badges/", table_data$badge[index], ".svg"),
-                 alt = "", loading = "lazy", width = 14, height = 20),
+                 alt = "", loading = "lazy", width = 20, height = 28),
              value)
       }
     ),
     badge = colDef(show = FALSE),
     club_abbr = colDef(
-      name = "Club", minWidth = 84, align = "center",
+      name = "Club", minWidth = 96, align = "center",
       cell = function(value, index) {
         img(class = "bf-logo", src = paste0("../assets/team-logos/", table_data$club_id[index], ".svg"),
             alt = table_data$club_2027[index], title = table_data$club_2027[index],
-            loading = "lazy", width = 48, height = 16)
+            loading = "lazy", width = 72, height = 24)
       }
     ),
-    club_id = colDef(show = FALSE, filterable = TRUE, filterMethod = JS("function(rows, columnId, filterValue) {
-      return rows.filter(function(row) { return row.values[columnId] === filterValue })
-    }")),
+    club_id = colDef(show = FALSE),
     club_2027 = colDef(show = FALSE),
-    position = colDef(
-      name = "Pos", minWidth = 76, filterable = TRUE,
-      # A dual-position player shows under both of his positions.
-      filterMethod = JS("function(rows, columnId, filterValue) {
-        return rows.filter(function(row) { return row.values[columnId].split('/').indexOf(filterValue) !== -1 })
-      }")
+    position = colDef(name = "Pos", minWidth = 80),
+    price_2027 = number_col("Price", minWidth = 116, cell = function(value) money(value)),
+    priced_at = number_col("Priced at", minWidth = 96, format = colFormat(digits = 1)),
+    discount = number_col(
+      "Discount", minWidth = 96,
+      cell = function(value) if (is.na(value)) "-" else paste0(value, "%"),
+      class = function(value) if (is.na(value) || value == 0) "bf-na"
     ),
-    price_2027 = colDef(name = "Price", align = "right", minWidth = 120, defaultSortOrder = "desc",
-                        cell = function(value) money(value)),
-    priced_at = colDef(name = "Priced at", align = "right", minWidth = 100, defaultSortOrder = "desc",
-                       format = colFormat(digits = 1)),
-    avg_2026 = colDef(name = "2026 avg", align = "right", minWidth = 100, defaultSortOrder = "desc",
-                      format = colFormat(digits = 1), na = "-"),
-    games_2026 = colDef(name = "Games", align = "right", minWidth = 76, defaultSortOrder = "desc", na = "-"),
-    change_from_2026 = colDef(
-      name = "Change", align = "right", minWidth = 110, defaultSortOrder = "desc", na = "-",
-      cell = function(value) {
-        if (is.na(value)) return("-")
-        if (value == 0) return("$0")
-        paste0(if (value > 0) "+" else "-", money(abs(value)))
-      },
-      class = function(value) {
-        if (is.na(value) || value == 0) "bf-na" else if (value > 0) "bf-pos" else "bf-neg"
-      }
-    ),
-    rule = colDef(name = "How it was priced", minWidth = 220, sortable = FALSE, class = "bf-muted bf-note-cell")
+    avg_2026 = number_col("Avg", format = colFormat(digits = 1)),
+    games_2026 = number_col("Games"),
+    avg_2025 = number_col("Avg", format = colFormat(digits = 1)),
+    games_2025 = number_col("Games")
+  ),
+  columnGroups = list(
+    colGroup(name = "2027", columns = c("price_2027", "priced_at", "discount")),
+    colGroup(name = "2026", columns = c("avg_2026", "games_2026")),
+    colGroup(name = "2025", columns = c("avg_2025", "games_2025"))
   )
 )
 ```
 
 ::: {.bf-table-note}
-Change is the 2027 price against the price the player finished 2026 on.
+Filter narrows the table by any of its numbers, for example a 2025 average of at least 80 and a discount of at least 15%.
 A badge shows the player's 2026 jumper; a player at a new club, or not yet given a number, wears his 2027 club's jumper with no number.
-Prices are AFL Fantasy's official 2027 list.
+Prices, positions and 2026 figures are AFL Fantasy's official 2027 list; 2025 averages are worked out from each round's AFL Fantasy score.
 :::
 
 ```{=html}
 <script>
+// One test of a row against everything the page filters by: the search box, the position
+// toggle, the club menu and the Filter pane's ranges. The table's search runs it, and so
+// does the pane's count of the players a draft would keep.
+window.bfPriceKeep = function (values, filters) {
+  if (filters.text && String(values.player).toLowerCase().indexOf(filters.text) === -1) return false;
+  if (filters.position && String(values.position).split("/").indexOf(filters.position) === -1) return false;
+  if (filters.club && values.club_id !== filters.club) return false;
+  for (var key in filters.ranges) {
+    var value = values[key], range = filters.ranges[key];
+    // A player with no value (no 2025 season, a draftee's discount) is outside any range.
+    if (typeof value !== "number" || isNaN(value)) return false;
+    if (range.min !== null && value < range.min) return false;
+    if (range.max !== null && value > range.max) return false;
+  }
+  return true;
+};
+
 document.addEventListener("DOMContentLoaded", function () {
   var tableId = "prices-2027";
-  var total = null;
-  var search = document.getElementById("price-search");
-  var club = document.getElementById("club-select");
+  var applied = { text: "", position: "", club: "", ranges: {} };
+  var $ = function (id) { return document.getElementById(id); };
+  var search = $("price-search"), club = $("club-select"), count = $("price-count"), chips = $("price-chips");
   var positions = document.querySelectorAll("#position-toggle button");
-  var count = document.getElementById("price-count");
+  var openButton = $("price-filter-open"), pane = $("price-filter"), scrim = $("price-filter-scrim");
+  var clearButton = $("price-filter-clear"), applyButton = $("price-filter-apply"), paneCount = $("price-filter-count");
+  var reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  function showCount(state) {
-    var shown = state.sortedData.length;
-    if (total === null) total = shown;
-    count.textContent = shown === total
-      ? total + " players"
-      : shown + " of " + total + " players";
+  // The pane lies over the whole page, so it lives at the end of the body, outside the
+  // article's layout.
+  document.body.appendChild(scrim);
+  document.body.appendChild(pane);
+
+  var fields = Array.prototype.map.call(pane.querySelectorAll(".bf-range"), function (row) {
+    return {
+      key: row.dataset.key, name: row.dataset.name, unit: row.dataset.unit, counts: row.dataset.counts === "true",
+      min: row.querySelector('[data-end="min"]'), max: row.querySelector('[data-end="max"]'),
+      wrong: row.querySelector(".bf-range-wrong")
+    };
+  });
+
+  function players(n) { return n.toLocaleString("en-AU") + (n === 1 ? " player" : " players"); }
+  function say(field, n) {
+    if (field.unit === "$") return "$" + n.toLocaleString("en-AU");
+    if (field.unit === "%") return n.toLocaleString("en-AU", { maximumFractionDigits: 2 }) + "%";
+    return n.toLocaleString("en-AU", { maximumFractionDigits: 2 });
+  }
+  function rangeWords(field, range) {
+    if (range.min !== null && range.max !== null) {
+      return range.min === range.max ? "exactly " + say(field, range.min) : say(field, range.min) + " to " + say(field, range.max);
+    }
+    if (range.min !== null) return say(field, range.min) + " or more";
+    return say(field, range.max) + (field.counts ? " or fewer" : " or less");
+  }
+  // A box's number: blank is no limit; "$500,000" and "15%" read as 500000 and 15;
+  // anything else is not a number (NaN), said beside the field.
+  function readNumber(text) {
+    var plain = text.trim().replace(/[$,%\s]/g, "");
+    if (plain === "") return null;
+    return /^-?(\d+\.?\d*|\.\d+)$/.test(plain) ? Number(plain) : NaN;
   }
 
+  // ---- The table and the bar --------------------------------------------------------
+
+  function rangesOn() { return Object.keys(applied.ranges).length; }
+  function push() {
+    var any = applied.text || applied.position || applied.club || rangesOn();
+    Reactable.setSearch(tableId, any ? JSON.parse(JSON.stringify(applied)) : undefined);
+    drawChips();
+    openButton.setAttribute("aria-label", rangesOn() ? "Filter, " + rangesOn() + " on" : "Filter");
+  }
+  function showCount(state) {
+    var shown = state.sortedData.length, total = state.data.length;
+    count.textContent = shown === total ? players(total) : shown.toLocaleString("en-AU") + " of " + players(total);
+  }
   Reactable.onStateChange(tableId, showCount);
   showCount(Reactable.getState(tableId));
 
-  search.addEventListener("input", function () {
-    Reactable.setSearch(tableId, search.value || undefined);
-  });
-  club.addEventListener("change", function () {
-    Reactable.setFilter(tableId, "club_id", club.value || undefined);
-  });
+  search.addEventListener("input", function () { applied.text = search.value.trim().toLowerCase(); push(); });
+  club.addEventListener("change", function () { applied.club = club.value; push(); });
   positions.forEach(function (button) {
     button.addEventListener("click", function () {
       positions.forEach(function (b) { b.setAttribute("aria-pressed", String(b === button)); });
-      Reactable.setFilter(tableId, "position", button.dataset.position || undefined);
+      applied.position = button.dataset.position;
+      push();
     });
+  });
+
+  // Each range on is a chip naming it and its value, with a mark that takes it off at once.
+  function drawChips() {
+    chips.textContent = "";
+    fields.forEach(function (field) {
+      var range = applied.ranges[field.key];
+      if (!range) return;
+      var item = document.createElement("li");
+      var chip = document.createElement("span");
+      chip.className = "bf-chip";
+      var name = document.createElement("span");
+      name.className = "bf-chip-name";
+      name.textContent = field.name;
+      var words = document.createElement("span");
+      words.textContent = rangeWords(field, range);
+      var remove = document.createElement("button");
+      remove.type = "button";
+      remove.setAttribute("aria-label", "Remove " + field.name + " filter");
+      remove.innerHTML = '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+      remove.addEventListener("click", function () {
+        var next = item.nextElementSibling || item.previousElementSibling;
+        delete applied.ranges[field.key];
+        push();
+        // Focus stays among the chips while any are left, then goes back to Filter.
+        var focusTo = next && chips.querySelector('[aria-label="' + next.querySelector("button").getAttribute("aria-label") + '"]');
+        (focusTo || openButton).focus();
+      });
+      chip.append(name, words, remove);
+      item.appendChild(chip);
+      chips.appendChild(item);
+    });
+    chips.hidden = chips.children.length === 0;
+  }
+
+  // ---- The Filter pane ------------------------------------------------------------
+  // What the reader types is a draft: the count beside Apply says how many players it
+  // keeps, and nothing reaches the table until Apply. Close, Escape or a click on the
+  // shade discards it.
+
+  function readDraft() {
+    var ranges = {}, wrong = false;
+    fields.forEach(function (field) {
+      var min = readNumber(field.min.value), max = readNumber(field.max.value), problem = "";
+      if (min !== null && isNaN(min)) problem = "At least is not a number.";
+      else if (max !== null && isNaN(max)) problem = "At most is not a number.";
+      else if (min !== null && max !== null && min > max) {
+        problem = "At least " + say(field, min) + " is more than at most " + say(field, max) + ".";
+      }
+      field.wrong.textContent = problem;
+      field.wrong.hidden = !problem;
+      [field.min, field.max].forEach(function (box) {
+        var bad = problem && (box === field.min ? (isNaN(min) || problem.indexOf("more than") !== -1) : isNaN(max));
+        if (bad) box.setAttribute("aria-invalid", "true"); else box.removeAttribute("aria-invalid");
+      });
+      if (problem) wrong = true;
+      else if (min !== null || max !== null) ranges[field.key] = { min: min, max: max };
+    });
+    return { ranges: ranges, wrong: wrong };
+  }
+  function refresh() {
+    var draft = readDraft();
+    clearButton.hidden = !fields.some(function (field) { return field.min.value.trim() || field.max.value.trim(); });
+    applyButton.disabled = draft.wrong;
+    if (draft.wrong) {
+      paneCount.textContent = "";
+    } else {
+      var filters = { text: applied.text, position: applied.position, club: applied.club, ranges: draft.ranges };
+      var kept = Reactable.getState(tableId).data.filter(function (row) { return window.bfPriceKeep(row, filters); });
+      paneCount.textContent = players(kept.length);
+    }
+    return draft;
+  }
+
+  function openPane() {
+    fields.forEach(function (field) {
+      var range = applied.ranges[field.key];
+      field.min.value = range && range.min !== null ? String(range.min) : "";
+      field.max.value = range && range.max !== null ? String(range.max) : "";
+    });
+    refresh();
+    pane.classList.remove("is-closing");
+    scrim.classList.remove("is-closing");
+    scrim.hidden = false;
+    pane.hidden = false;
+    document.documentElement.classList.add("bf-pane-open");
+    openButton.setAttribute("aria-expanded", "true");
+    pane.focus();
+  }
+  function closePane() {
+    if (pane.hidden || pane.classList.contains("is-closing")) return;
+    openButton.setAttribute("aria-expanded", "false");
+    document.documentElement.classList.remove("bf-pane-open");
+    pane.classList.add("is-closing");
+    scrim.classList.add("is-closing");
+    setTimeout(function () {
+      pane.hidden = true;
+      scrim.hidden = true;
+      pane.classList.remove("is-closing");
+      scrim.classList.remove("is-closing");
+    }, reducedMotion ? 0 : 200);
+    openButton.focus();
+  }
+  function applyDraft() {
+    var draft = refresh();
+    if (draft.wrong) return;
+    applied.ranges = draft.ranges;
+    push();
+    closePane();
+  }
+
+  openButton.addEventListener("click", openPane);
+  $("price-filter-close").addEventListener("click", closePane);
+  scrim.addEventListener("click", closePane);
+  applyButton.addEventListener("click", applyDraft);
+  clearButton.addEventListener("click", function () {
+    fields.forEach(function (field) { field.min.value = ""; field.max.value = ""; });
+    refresh();
+    fields[0].min.focus();
+  });
+  fields.forEach(function (field) {
+    [field.min, field.max].forEach(function (box) {
+      box.addEventListener("input", refresh);
+      box.addEventListener("keydown", function (event) { if (event.key === "Enter") applyDraft(); });
+    });
+  });
+  // Escape closes the pane, and Tab keeps to it while it is open.
+  pane.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") { event.preventDefault(); closePane(); return; }
+    if (event.key !== "Tab") return;
+    var stops = Array.prototype.filter.call(pane.querySelectorAll("button, input"), function (el) {
+      return !el.disabled && !el.hidden && el.offsetParent !== null;
+    });
+    var first = stops[0], last = stops[stops.length - 1];
+    if (event.shiftKey && (document.activeElement === first || document.activeElement === pane)) {
+      event.preventDefault(); last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault(); first.focus();
+    }
   });
 });
 </script>
