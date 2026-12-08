@@ -14,7 +14,10 @@ Writes:
     data/af_magic_numbers.csv     every season's magic number by round, and as a share of its start
     data/af_magic_decay.csv       the share of its start a season's magic number keeps by each round:
                                   averaged over the last 3 seasons, the last 5, and every season
-    assets/badges/*.svg           the jumper badges the 2027 list uses
+    data/afl_fantasy_pricing/players.csv
+                                  the badge column: each player the article names, in the season
+                                  it names him in (the rest of the file is written by hand)
+    assets/badges/*.svg           the jumper badges the 2027 list and the article use
     assets/team-logos/*.svg       the 18 clubs' bar logos
 
 The pages read only these files, so the site renders on any machine with the repo.
@@ -138,6 +141,24 @@ def season_averages(bit_data: Path, season: int) -> pd.DataFrame:
     return pd.DataFrame({f"avg_{season}": played.mean().round(1), f"games_{season}": played.size()})
 
 
+def season_badge(badge_maps: dict[str, dict[str, str]], player_id: int, season: int) -> str:
+    """The player's jumper badge in a season, as the BIT app finds it: the season's own entry
+    when his club or number that year differs from his career badge, else the career badge."""
+    key = f"CD_I{player_id}"
+    badge = badge_maps.get(str(season), {}).get(key) or badge_maps["default"].get(key)
+    if badge is None:
+        raise ValueError(f"no jumper badge for player {player_id} in {season}")
+    return badge
+
+
+def article_badges(badge_maps: dict[str, dict[str, str]], path: Path = Path("data/afl_fantasy_pricing/players.csv")) -> pd.DataFrame:
+    """Fill in the badge of each player the pricing article names, for the season it names him in."""
+    players = pd.read_csv(path)
+    players["badge"] = [season_badge(badge_maps, int(row.player_id), int(row.season)) for row in players.itertuples()]
+    players.to_csv(path, index=False)
+    return players
+
+
 def badge_for(row: pd.Series, badge_map: dict[str, str]) -> str:
     """The player's jumper badge: his latest club and number, when that is his 2027 club;
     otherwise (a new club, or a draftee) his 2027 club's jumper with no number yet."""
@@ -158,7 +179,8 @@ def main() -> None:
     Path("data").mkdir(exist_ok=True)
     prices = pd.read_parquet(args.bit_data / "af_prices_2027.parquet")
 
-    badge_map = json.loads((args.bit / "lib/generated/player-jumper-badges.json").read_text())["by_id"]["default"]
+    badge_maps = json.loads((args.bit / "lib/generated/player-jumper-badges.json").read_text())["by_id"]
+    badge_map = badge_maps["default"]
     prices["club_id"] = prices["club_2027"].map(CLUB_IDS)
     prices["club_abbr"] = prices["club_id"].map(CLUB_ABBRS)
     prices["badge"] = prices.apply(badge_for, axis=1, badge_map=badge_map)
@@ -176,15 +198,19 @@ def main() -> None:
     decay_averages(magic).to_csv("data/af_magic_decay.csv", index=False)
     print("starting magic numbers:", magic[magic["round"] == 0].set_index("season")["magic_number"].to_dict())
 
+    article = article_badges(badge_maps)
+    print(f"wrote the badges of the {len(article)} players the pricing article names")
+
     badges_dir, logos_dir = Path("assets/badges"), Path("assets/team-logos")
     shutil.rmtree(badges_dir, ignore_errors=True)
     badges_dir.mkdir(parents=True)
-    for key in sorted(prices["badge"].unique()):
+    badges = sorted(set(prices["badge"]) | set(article["badge"]))
+    for key in badges:
         shutil.copy(args.bit / f"public/jumper-badges/{key}.svg", badges_dir / f"{key}.svg")
     logos_dir.mkdir(parents=True, exist_ok=True)
     for club in sorted(set(CLUB_IDS.values())):
         shutil.copy(args.bit / f"public/team-logos/{club}.svg", logos_dir / f"{club}.svg")
-    print(f"copied {prices['badge'].nunique()} badges and 18 club logos")
+    print(f"copied {len(badges)} badges and 18 club logos")
 
 
 if __name__ == "__main__":

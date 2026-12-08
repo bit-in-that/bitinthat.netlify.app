@@ -1,0 +1,7 @@
+situation,how,rule
+Played regularly in 2025,Priced off 2025 average (higher average = higher price),no rule
+Yet to debut / first year players,"First year players are priced by their Draft position, stepping down by pick. Basement prices apply to: later picks, rookie/pre season draft picks, and players who are yet to debut","Pick 1 $350,000, Pick 2 $346,000, with a $4,000 step down continuing to a $230,000 basement"
+Played fewer than 10 games (in a season),"Discount applies, based on the **higher average of the last two seasons**",**3%** discount per game under **10**
+Missed one full season,Discount applies to last available average,**30%** discount
+Missed two full seasons,Discount applies to last available average,**35%** discount
+Convert average to price,Price = magic number × (average after discounts),"Magic number: **10,490** (2026)"
