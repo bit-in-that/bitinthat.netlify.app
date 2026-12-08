@@ -10,9 +10,6 @@
 //   meta: {ramp: ["--bf-chart-old", "--bf-chart-recent", 0.25]}  a step along a ramp
 //
 // The chart's text, axis lines, grid and hover labels take the theme's own inks.
-//
-// A page that draws a chart itself (Plotly.react) colours it with bfChart.colour, names its
-// font with bfChart.family(), and passes `redraw`, which bfChart calls on a theme switch.
 (function () {
   var probe = null;
   var charts = [];
@@ -70,7 +67,6 @@
   }
 
   function refresh(chart) {
-    if (chart.options.redraw) chart.options.redraw(chart.el);
     paint(chart.el);
   }
 
@@ -123,9 +119,6 @@
     });
   }
 
-  bfChart.paint = paint;
-  bfChart.colour = colour;
-  bfChart.family = family;
   bfChart.sideLegend = sideLegend;
   window.bfChart = bfChart;
 })();

@@ -1,7 +1,8 @@
 # AFL Fantasy Pricing Explained: the article's figures and tables
 
 The data behind the figures and tables in `ownership/afl_fantasy_pricing.qmd`, as published on 17/02/2026 in `afl fantasy pricing_FINAL.docx`.
-They are snapshots: the article is finished, so nothing here is refreshed.
+They are snapshots: the article is finished, so its figures and tables are not refreshed.
+The one generated part is the `badge` column of `players.csv`, which `dev/prepare_data.py` fills in.
 
 ## Figures
 
