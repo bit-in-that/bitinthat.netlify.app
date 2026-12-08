@@ -658,9 +658,11 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
 
     let words;
     if (s.any) {
-      words = `Scoring ${s.score} a round, ${p.name} ${finishes(s.floor)} by Round ${ROUNDS} whatever the magic number: at that score it makes no difference.`;
+      words = `Scoring ${s.score} a round, ${p.name} ${finishes(s.floor)} by Round ${ROUNDS}, whatever the magic number.`;
     } else if (s.needed === null) {
-      if (s.target > s.f(SEEK[1])) words = `Scoring ${s.score} a round, ${p.name} can't rise that far by Round ${ROUNDS}, whatever the magic number.`;
+      // Out of reach above: a rise he can't make, or a fall too small for that score.
+      const short = s.target > 0 ? "can't rise that far" : s.target === 0 ? "can't hold his price" : `falls more than ${money(s.target)}`;
+      if (s.target > s.f(SEEK[1])) words = `Scoring ${s.score} a round, ${p.name} ${short} by Round ${ROUNDS}, whatever the magic number.`;
       else if (p.price + s.target < BASEMENT) words = `${p.name} can't fall below the basement price of ${money(BASEMENT)}, so no magic number takes him ${money(s.target)} down.`;
       else words = `Scoring ${s.score} a round, ${p.name} can't fall that far by Round ${ROUNDS}, whatever the magic number.`;
     } else {
