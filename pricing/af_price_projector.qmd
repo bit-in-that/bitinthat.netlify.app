@@ -1,9 +1,12 @@
 ---
 title: "AFL Fantasy price projector"
-subtitle: "Enter a player's scores to see where his 2027 price goes, round by round."
+subtitle: "How the magic number moves a player's price through the first five rounds of 2027."
 draft: false
 engine: knitr
 toc: false
+include-in-header:
+  - text: |
+      <script src="../assets/bf-charts.js"></script>
 execute:
   echo: false
   warning: false
@@ -13,11 +16,31 @@ execute:
 ```{r setup}
 #| include: false
 library(dplyr)
+library(htmltools)
 library(jsonlite)
+library(plotly)
 library(purrr)
 
 SEASON <- 2027
-NUM_ROUNDS <- 24L
+ROUNDS <- 5L
+# The magic number "Yours" starts at, before the reader types one.
+YOURS <- 10000
+# The magic numbers a reader may type: wide of any AFL Fantasy has used by Round 5.
+YOURS_RANGE <- c(8000, 13000)
+
+# ── The players ──────────────────────────────────────────────────────────────
+# Ten players across the price range. Each scores the same in every one of the first five
+# rounds, so the magic number is the only thing that differs between the projections.
+# Change a name, a score or a reason here; every name must be on the 2027 price list.
+showcase <- data.frame(
+  player = c("Bailey Smith", "Max Gawn", "Josh Daicos", "Jagga Smith", "Connor Rozee",
+             "Nic Martin", "Sam Lalor", "Leonardo Lombard", "Douglas Cochrane", "Cody Curtin"),
+  score = c(120, 100, 100, 90, 100, 90, 80, 70, 60, 50),
+  why = c("the most expensive player", "a premium ruck", "a premium defender",
+          "priced at 82 after his first season", "24% off after two games in 2026",
+          "30% off after missing 2026 with an ACL", "priced at 63 after 12 games",
+          "priced at 58 after 23 games", "the No. 1 draft pick", "a basement-priced rookie")
+)
 
 # ── Pricing constants (must match AFL Fantasy's formula) ─────────────────────
 BASEMENT_PRICE               <- 230000
@@ -28,32 +51,38 @@ pricing_parameters <- tibble(score_count = SCORE_HISTORY_COUNT_CAP:1L) |>
   mutate(
     weight  = score_count / sum(score_count),
     weights = map(score_count, ~head(weight, n = .x)),
-    price_change_factor = PRICING_CHANGE_COMMON_FACTOR * map_dbl(weights, sum),
-    weights_breakeven   = map(weights, tail, n = -1),
-    breakeven_factor    = map_dbl(weights_breakeven, sum) / head(weight, 1)
+    price_change_factor = PRICING_CHANGE_COMMON_FACTOR * map_dbl(weights, sum)
   )
 
-# ── Magic number by round ────────────────────────────────────────────────────
-# The starting number is AFL Fantasy's own. After each round, it is estimated as
-# the share of its start the magic number kept by that round, averaged over the
-# last three seasons (see Magic numbers); a round past the average's reach keeps
-# the last one.
+# ── Magic numbers, Rounds 1 to 5 ─────────────────────────────────────────────
+# Each season since 2014, scaled to start at 2027's number (see Magic numbers): the highest,
+# average and lowest it reached by each round, and the estimate, the average of the last
+# three seasons.
 magic <- read.csv("../data/af_magic_numbers.csv")
 decay <- read.csv("../data/af_magic_decay.csv")
-magic_start <- magic$magic_number[magic$season == SEASON & magic$round == 0]
-share <- decay$last_3[match(0:NUM_ROUNDS, decay$round)]
-for (i in seq_along(share)) if (is.na(share[i])) share[i] <- share[i - 1]
-magic_by_round <- setNames(as.list(round(magic_start * share)), 0:NUM_ROUNDS)
+start <- magic$magic_number[magic$season == SEASON & magic$round == 0]
+history <- magic |> filter(season < SEASON, round <= ROUNDS)
+first_season <- min(history$season)
+last_season <- max(history$season)
+by_round <- history |>
+  group_by(round) |>
+  summarise(high = max(share_of_start), average = mean(share_of_start), low = min(share_of_start)) |>
+  arrange(round)
+paths <- list(
+  high = round(start * by_round$high),
+  average = round(start * by_round$average),
+  estimate = round(start * decay$last_3[match(0:ROUNDS, decay$round)]),
+  low = round(start * by_round$low)
+)
 
-# ── Players ──────────────────────────────────────────────────────────────────
+# ── The players' prices and their first five games ──────────────────────────
 prices <- read.csv("../data/af_prices_2027.csv", stringsAsFactors = FALSE)
-players <- prices |>
-  mutate(id = row_number()) |>
-  transmute(id, name = player, team = club_abbr, club_id, club = club_2027, position,
-            price = price_2027, badge) |>
-  arrange(name)
+players <- showcase |>
+  inner_join(prices, by = "player") |>
+  transmute(name = player, score, why, club_id, club = club_2027, abbr = club_abbr, position,
+            price = price_2027, priced_at, badge)
+stopifnot(nrow(players) == nrow(showcase))
 
-# ── Fixture: each club's opponent in each round, and its byes ───────────────
 fixture <- read.csv(sprintf("../data/fixture_%d.csv", SEASON), stringsAsFactors = FALSE)
 abbr_of <- setNames(prices$club_abbr, prices$club_id)
 club_of <- setNames(prices$club_2027, prices$club_id)
@@ -61,11 +90,12 @@ games <- bind_rows(
   fixture |> transmute(round, club_id = home_team_id, opp_id = away_team_id, home = TRUE),
   fixture |> transmute(round, club_id = away_team_id, opp_id = home_team_id, home = FALSE)
 ) |>
+  filter(round <= ROUNDS) |>
   mutate(opp = unname(abbr_of[opp_id]), opp_name = unname(club_of[opp_id]))
-schedule <- lapply(split(games, games$club_id), function(club_games) {
-  lapply(seq_len(NUM_ROUNDS), function(r) {
-    game <- club_games[club_games$round == r, ]
-    if (nrow(game) == 0) return(NULL)
+schedule <- lapply(setNames(nm = unique(players$club_id)), function(club) {
+  lapply(seq_len(ROUNDS), function(r) {
+    game <- games[games$club_id == club & games$round == r, ]
+    if (nrow(game) == 0) return(NULL)   # a bye
     list(opp_id = game$opp_id[1], opp = game$opp[1], opp_name = game$opp_name[1], home = game$home[1])
   })
 })
@@ -73,12 +103,16 @@ schedule <- lapply(split(games, games$club_id), function(club_games) {
 js_data <- list(
   players = players,
   schedule = schedule,
-  magic = magic_by_round,
-  params = pricing_parameters |>
-    transmute(score_count, price_change_factor, weights, weights_breakeven),
+  paths = paths,
+  first_season = first_season,
+  start = start,
+  yours = YOURS,
+  yours_range = YOURS_RANGE,
+  params = pricing_parameters |> transmute(score_count, price_change_factor, weights),
   basement = BASEMENT_PRICE,
-  rounds = NUM_ROUNDS
+  rounds = ROUNDS
 )
+fmt_int <- function(x) format(round(x), big.mark = ",")
 ```
 
 ```{r inject-js-data}
@@ -88,360 +122,393 @@ cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TR
 
 ```{=html}
 <style>
-  .projector-wrap { max-width: 1080px; }
+  /* The players to pick from */
+  .pj-players { display: grid; grid-template-columns: repeat(auto-fill, minmax(196px, 1fr)); gap: 8px; margin: 8px 0 24px; }
+  .pj-player {
+    display: flex; align-items: center; gap: 10px; padding: 8px 10px;
+    border: 0; border-radius: 10px; background: var(--bf-bg); color: var(--bf-fg);
+    box-shadow: inset 0 0 0 1px var(--bf-hairline-strong); text-align: left; cursor: pointer;
+    transition: background-color 150ms, box-shadow 150ms;
+  }
+  .pj-player:hover { background: var(--bf-hover); }
+  .pj-player[aria-pressed="true"] { background: var(--bf-chosen); box-shadow: inset 0 0 0 1.5px var(--bf-red-ink); }
+  .pj-player:focus-visible { outline: 2px solid var(--bf-red-ink); outline-offset: 2px; }
+  .pj-player .bf-badge { height: 36px; }
+  .pj-player-name { display: block; font-size: 14px; font-weight: 500; line-height: 20px; }
+  .pj-player-meta { display: block; font-size: 12px; line-height: 16px; color: var(--bf-muted-fg); font-variant-numeric: tabular-nums; }
 
-  /* Player search */
-  .search-box { position: relative; max-width: 420px; margin-bottom: 16px; }
-  .search-box input { width: 100%; height: 36px; font-size: 16px; }
-  .search-box input:focus { outline: none; border-color: var(--bf-red-ink); }
-  .autocomplete-list {
-    position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 999;
-    max-height: 320px; overflow-y: auto; padding: 4px;
-    background: var(--bf-bg); border: 1px solid var(--bf-hairline-strong); border-radius: 12px;
-    box-shadow: 0 8px 24px -12px rgb(0 0 0 / 25%);
-  }
-  .autocomplete-list:empty { display: none; }
-  .autocomplete-list .ac-item {
-    display: flex; align-items: center; gap: 8px; padding: 4px 8px; border-radius: 8px;
-    cursor: pointer; font-size: 14px; line-height: 20px;
-  }
-  .autocomplete-list .ac-item .bf-logo { margin-left: auto; }
-  .autocomplete-list .ac-item:hover, .autocomplete-list .ac-item.active { background: var(--bf-hover); }
+  /* Your magic number */
+  .pj-yours { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 4px; font-size: 14px; }
+  .pj-yours label { font-weight: 500; }
+  .pj-yours input { width: 104px; text-align: right; font-variant-numeric: tabular-nums; }
+  .pj-wrong { margin: 0; color: var(--bf-red-ink); font-size: 12px; font-weight: 500; }
 
-  /* Player card */
-  .player-card {
-    display: none; align-items: center; gap: 16px 32px; flex-wrap: wrap;
-    padding: 12px 16px; margin-bottom: 16px;
-    border: 1px solid var(--bf-hairline-strong); border-radius: 12px;
-  }
-  .player-card.visible { display: flex; }
-  .player-card .who { display: flex; align-items: center; gap: 12px; }
-  .player-card .who img.bf-badge { height: 40px; }
-  .player-card .who .name { font-size: 18px; font-weight: 700; line-height: 1.25; }
-  .player-card .who .meta { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--bf-muted-fg); }
-  .player-card .stat { display: flex; flex-direction: column; }
-  .player-card .stat-label { font-size: 12px; color: var(--bf-muted-fg); }
-  .player-card .stat-value { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .pj-summary { max-width: 72ch; }
 
-  /* Score inputs, one per round */
-  .rounds-grid {
-    display: none; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
-    gap: 8px; margin-bottom: 24px;
+  /* The price table: each cell the price, and under it the change and the magic number */
+  .pj-table { width: 100%; }
+  .pj-table th, .pj-table td { text-align: right; }
+  .pj-table th:first-child, .pj-table td:first-child {
+    position: sticky; left: 0; z-index: 1; text-align: left; background: var(--bf-bg);
   }
-  .rounds-grid.visible { display: grid; }
-  .round-cell {
-    display: flex; flex-direction: column; gap: 6px; padding: 8px;
-    border: 1px solid var(--bf-hairline-strong); border-radius: 10px; background: var(--bf-bg);
-  }
-  .round-cell .round-head { display: flex; align-items: center; gap: 6px; font-size: 12px; line-height: 16px; color: var(--bf-muted-fg); white-space: nowrap; }
-  .round-cell .round-head .round-name { font-weight: 600; color: var(--bf-fg); }
-  .round-cell .round-head .bf-logo { margin-left: auto; }
-  .round-cell input { width: 100%; height: 32px; font-variant-numeric: tabular-nums; }
-  .round-cell input:focus { outline: none; border-color: var(--bf-red-ink); }
-  .round-cell.bye-round { background: var(--bf-surface); border-style: dashed; }
-  .round-cell.bye-round .bye { height: 32px; display: flex; align-items: center; font-size: 14px; color: var(--bf-muted-fg); }
+  .pj-table th:first-child { background: var(--bf-surface); }
+  .pj-table tbody tr:hover td:first-child { background: var(--bf-surface); }
+  .pj-table td { padding-top: 6px; padding-bottom: 6px; }
+  .pj-table .pj-sub { display: block; font-size: 12px; line-height: 16px; color: var(--bf-muted-fg); }
+  .pj-table .pj-path { display: inline-flex; align-items: center; gap: 8px; font-weight: 500; }
+  .pj-table .pj-mark { flex: none; }
+  .pj-table .pj-total { font-weight: 600; }
+  .pj-table .pj-opp td, .pj-table .pj-score td { color: var(--bf-muted-fg); }
+  .pj-table .pj-opp .pj-at { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; }
+  .pj-table .pj-opp .bf-logo { height: 20px; }
 
-  /* Results */
-  .results-section { display: none; }
-  .results-section.visible { display: block; }
-  .results-section .bf-table-card { width: 100%; }
-  .results-section .bf-table th, .results-section .bf-table td { text-align: right; }
-  .results-section .bf-table th:first-child, .results-section .bf-table td:first-child {
-    position: sticky; left: 0; z-index: 1; text-align: left; font-weight: 500; background: var(--bf-bg);
+  /* The chart's axes fit their margins to their labels (automargin), which puts the titles
+     at the chart's edge, so the card holds it in from its own edges. The padding is the
+     card's, not the chart's: Plotly would count the chart's own padding as drawing room. */
+  .pj-chart-card {
+    margin: 16px 0; padding: 0 12px 4px; border-radius: 12px; overflow: hidden;
+    background: var(--bf-bg); box-shadow: 0 0 0 1px var(--bf-hairline-strong);
   }
-  .results-section .bf-table th:first-child { background: var(--bf-surface); }
-  .results-section .bf-table tbody tr:hover td:first-child { background: var(--bf-surface); }
-  .results-section .bf-table td.bye-col { color: var(--bf-muted-fg); }
-  .results-section .bf-table .opp-row td:not(:first-child) { text-align: center; }
-  .results-section .bf-table .opp-row .bf-logo { display: block; margin: 2px auto; }
+  #pj-sensitivity { height: 380px; }
+
+  /* A phone: the players two across, and the chart tall enough for its legend's rows */
+  @media (max-width: 575.98px) {
+    .pj-players { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .pj-player { gap: 8px; padding: 8px; }
+    .pj-player .bf-badge { height: 30px; width: auto; }
+    .pj-player-name { font-size: 13px; }
+    #pj-sensitivity { height: 460px; }
+  }
 </style>
 ```
 
-::: {.bf-table-note}
-Projections only.
-After each round the magic number is estimated from how it fell over the last three seasons, starting from AFL Fantasy's 2027 number of **`r format(round(magic_start), big.mark = ",")`**; the real numbers will differ a little, so the prices will too.
-[Magic numbers](magic_numbers.qmd) shows the history behind the estimate.
-:::
+A player's price changes after every round, by how far his recent scores beat the score he is priced at, which is his price divided by the magic number.
+Nobody knows the magic number until a round is played, so this page holds the scores still and lets the magic number move.
+Ten players score the same in each of the first five rounds, and their prices are worked out under the highest, lowest and estimated magic numbers, or one of your own.
+
+## The magic number, Rounds 1 to 5
+
+AFL Fantasy starts 2027 at **`r fmt_int(start)`**, and after each round the number moves so that the price rises and falls cancel out; it usually falls.
+The shaded range is the highest and lowest it reached by each round in `r first_season` to `r last_season`, each season scaled to 2027's start.
+Our estimate is the average of the last three seasons.
 
 ```{=html}
-<div class="projector-wrap">
-
-  <div class="search-box">
-    <input type="search" id="playerSearch" placeholder="Search for a player" autocomplete="off" aria-label="Search for a player">
-    <div class="autocomplete-list" id="autocompleteList" role="listbox"></div>
-  </div>
-
-  <div class="player-card" id="playerCard">
-    <div class="who">
-      <img class="bf-badge" id="cardBadge" alt="" width="29" height="40">
-      <div>
-        <div class="name" id="cardName"></div>
-        <div class="meta"><img class="bf-logo" id="cardLogo" alt="" width="48" height="16"><span id="cardPosition"></span></div>
-      </div>
-    </div>
-    <div class="stat"><span class="stat-label">Starting price</span><span class="stat-value" id="cardPrice"></span></div>
-    <div class="stat"><span class="stat-label">Priced at</span><span class="stat-value" id="cardPricedAt"></span></div>
-    <div class="stat"><span class="stat-label">Round 1 breakeven</span><span class="stat-value" id="cardBreakeven"></span></div>
-    <div class="stat"><span class="stat-label">Bye</span><span class="stat-value" id="cardBye"></span></div>
-  </div>
-
-  <div class="rounds-grid" id="roundsGrid"></div>
-
-  <div class="results-section" id="resultsSection">
-    <h2>Projected price</h2>
-    <div class="bf-table-card"><div id="resultsTableContainer"></div></div>
-  </div>
-
+<div class="pj-yours">
+  <label for="pj-yours">Your magic number</label>
+  <input type="text" id="pj-yours" inputmode="numeric" autocomplete="off" aria-describedby="pj-yours-hint pj-yours-wrong">
+  <span class="bf-muted" id="pj-yours-hint">held through Rounds 1 to 5</span>
+  <p class="pj-wrong" id="pj-yours-wrong" role="alert" hidden></p>
 </div>
 ```
+
+```{r magic-chart}
+rounds <- c("Start", paste0("R", seq_len(ROUNDS)))
+font <- list(family = "Inter, system-ui, sans-serif", size = 12, color = "#5E6370")
+# A line, its colour named by the theme's variable (assets/bf-charts.js paints it), and the
+# area it fills, if any, likewise.
+line_trace <- function(chart, y, name, colour, hover, fill_colour = NULL, ...) {
+  meta <- c(list(colour = colour), if (!is.null(fill_colour)) list(fill = fill_colour))
+  add_trace(chart, x = rounds, y = y, type = "scatter", name = name, meta = meta,
+            hovertemplate = paste0(hover, " %{y:,.0f}<extra></extra>"), ...)
+}
+magic_chart <- plot_ly(height = 360) |>
+  line_trace(paths$high, "Highest", "--bf-chart-recent", "Highest", mode = "lines",
+             line = list(width = 1), legendgroup = "range", showlegend = FALSE) |>
+  line_trace(paths$low, paste0("Highest to lowest, ", first_season, " to ", last_season), "--bf-chart-recent", "Lowest",
+             fill_colour = "--bf-chart-band", mode = "lines", line = list(width = 1), fill = "tonexty",
+             legendgroup = "range") |>
+  line_trace(paths$average, "Average", "--bf-chart-amber", "Average", mode = "lines",
+             line = list(width = 2, dash = "dot")) |>
+  line_trace(paths$estimate, "Estimate", "--bf-chart-red", "Estimate", mode = "lines+markers",
+             line = list(width = 2.5), marker = list(size = 7)) |>
+  line_trace(c(start, rep(YOURS, ROUNDS)), "Yours", "--bf-chart-blue", "Yours", mode = "lines+markers",
+             line = list(width = 2, dash = "dash"), marker = list(size = 7, symbol = "diamond"))
+
+magic_chart |>
+  layout(
+    font = font,
+    paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
+    margin = list(l = 84, r = 24, t = 8, b = 40),
+    xaxis = list(title = "", type = "category", categoryorder = "array", categoryarray = rounds,
+                 showgrid = FALSE, zeroline = FALSE, showline = TRUE, ticks = "outside", fixedrange = TRUE),
+    yaxis = list(title = list(text = "Magic number", standoff = 8), tickformat = ",.0f",
+                 zeroline = FALSE, fixedrange = TRUE),
+    legend = list(orientation = "h", x = 0, y = 1.02, yanchor = "bottom", font = list(size = 12)),
+    hovermode = "x unified",
+    hoverlabel = list(font = list(family = "Inter, system-ui, sans-serif", size = 13))
+  ) |>
+  config(displayModeBar = FALSE) |>
+  htmlwidgets::onRender("function(el) { window.bfProjectorMagic(el); }") |>
+  (\(widget) { widget$elementId <- "pj-magic"; div(class = "bf-chart-themed", widget) })()
+```
+
+## Pick a player
+
+```{r players}
+money <- function(value) paste0("$", formatC(value, format = "d", big.mark = ","))
+div(
+  class = "pj-players", role = "group", `aria-label` = "Player",
+  lapply(seq_len(nrow(players)), function(i) {
+    p <- players[i, ]
+    tags$button(
+      type = "button", class = "pj-player", `data-index` = i - 1,
+      `aria-pressed` = if (i == 1) "true" else "false",
+      img(class = "bf-badge", src = paste0("../assets/badges/", p$badge, ".svg"), alt = "", width = 26, height = 36),
+      span(span(class = "pj-player-name", p$name),
+           span(class = "pj-player-meta", money(p$price)),
+           span(class = "pj-player-meta", paste("Scores", p$score, "a round")))
+    )
+  })
+)
+```
+
+## His price, Rounds 1 to 5
+
+```{=html}
+<p class="pj-summary" id="pj-summary" aria-live="polite"></p>
+<div class="bf-table-card" id="pj-table-card"></div>
+```
+
+## Price change by magic number
+
+The line is how far his price moves by Round 5 if the magic number sat at one number through all five rounds.
+Each path's point sits on it where one number would move his price as far as the path's five numbers do, and the dotted line is where he holds his price.
+
+```{=html}
+<div class="pj-chart-card"><div id="pj-sensitivity" role="img" aria-label="His price change by Round 5 at each magic number"></div></div>
+```
+
+::: {.bf-table-note}
+Projections only, from AFL Fantasy's pricing formula: after each round a player's price moves by a share of the gap between his recent scores, weighted to the latest, and the score he is priced at, rounded to $1,000 and never below $230,000.
+2020's quarters were 16 minutes, so its magic numbers are scaled up by a quarter; [Magic numbers](magic_numbers.qmd) has the full history.
+:::
 
 ```{=html}
 <script>
 (function () {
-  "use strict";
+  const data = PROJECTOR;
+  const ROUNDS = data.rounds, BASEMENT = data.basement, START = data.start;
+  // The three paths of magic numbers the prices are worked out under, and the reader's own.
+  // Each wears the same mark in the table as in the chart: `shape` is that mark as SVG.
+  const PATHS = [
+    { key: "high", name: "High", symbol: "triangle-up", colour: "--bf-fg", shape: '<path d="M5 1 9.5 9h-9z"/>' },
+    { key: "estimate", name: "Estimate", symbol: "circle", colour: "--bf-chart-red", shape: '<circle cx="5" cy="5" r="4.25"/>' },
+    { key: "low", name: "Low", symbol: "triangle-down", colour: "--bf-fg", shape: '<path d="M5 9 9.5 1h-9z"/>' },
+    { key: "yours", name: "Yours", symbol: "diamond", colour: "--bf-chart-blue", shape: '<path d="M5 0 10 5 5 10 0 5z"/>' }
+  ];
+  const state = { player: data.players[0], yours: data.yours };
+  let magicChart = null, sensitivityChart = null, sensitivityNarrow = null;
+  const narrow = () => window.matchMedia("(max-width: 575.98px)").matches;
 
-  const players       = PROJECTOR.players;
-  const schedule      = PROJECTOR.schedule;
-  const pricingParams = PROJECTOR.params;
-  const BASEMENT      = PROJECTOR.basement;
-  const NUM_ROUNDS    = PROJECTOR.rounds;
-  const MAGIC         = PROJECTOR.magic;          // round -> estimated magic number
-  const mn = (r) => MAGIC[String(Math.min(r, NUM_ROUNDS))];
+  const money = v => "$" + Math.round(Math.abs(v)).toLocaleString("en-AU");
+  const signed = v => (v > 0 ? "+" : v < 0 ? "-" : "") + money(v);
+  const number = v => Math.round(v).toLocaleString("en-AU");
+  const changeClass = v => v > 0 ? "bf-pos" : v < 0 ? "bf-neg" : "bf-na";
+  const pathOf = key => key === "yours" ? [START].concat(Array(ROUNDS).fill(state.yours)) : data.paths[key];
+  const gameOf = (p, r) => ((data.schedule[p.club_id] || [])[r - 1]) || null;   // null: a bye
 
-  const searchInput    = document.getElementById("playerSearch");
-  const acList         = document.getElementById("autocompleteList");
-  const card           = document.getElementById("playerCard");
-  const roundsGrid     = document.getElementById("roundsGrid");
-  const resultsSection = document.getElementById("resultsSection");
-
-  let selectedPlayer = null;
-
-  // ── Helpers ───────────────────────────────────────────────────────────────
-  const fmt  = v => "$" + Math.round(v).toLocaleString("en-AU");
-  const fmtD = v => {
-    const r = Math.round(v);
-    if (r > 0) return `<span class="bf-pos">+$${r.toLocaleString("en-AU")}</span>`;
-    if (r < 0) return `<span class="bf-neg">-$${Math.abs(r).toLocaleString("en-AU")}</span>`;
-    return `<span class="bf-na">$0</span>`;
-  };
-  const badgeSrc = p => `../assets/badges/${p.badge}.svg`;
-  const logoSrc  = id => `../assets/team-logos/${id}.svg`;
-  const logoImg  = (id, name) => `<img class="bf-logo" src="${logoSrc(id)}" alt="${name}" title="${name}" width="48" height="16">`;
-  const gameOf   = (p, r) => (schedule[p.club_id] || [])[r - 1] || null;   // null: a bye
-  const byeRounds = p => {
-    const out = [];
-    for (let r = 1; r <= NUM_ROUNDS; r++) if (!gameOf(p, r)) out.push(r);
-    return out;
-  };
-
-  // ── Pricing core ──────────────────────────────────────────────────────────
-  function getParams(scoreCount) {
-    return pricingParams.find(p => p.score_count === scoreCount);
-  }
-
+  // ── AFL Fantasy's pricing formula ─────────────────────────────────────────
+  const getParams = count => data.params.find(p => p.score_count === count);
   function weightedMean(values, weights) {
     let s = 0, w = 0;
     for (let i = 0; i < values.length; i++) { s += values[i] * weights[i]; w += weights[i]; }
     return s / w;
   }
-
-  // The price after a round: scores oldest first, the latest last.
-  function calcPriceChange(scores, price, magicNumber) {
-    const sc    = scores.filter(s => s !== null && s !== undefined).slice(-5).reverse();
-    const count = sc.length;
-    if (count === 0) return null;
-    const params = getParams(count);
-    if (!params) return null;
-
+  // The price after a round: scores oldest first, the latest last. AFL Fantasy rounds each
+  // price to the nearest $1,000; `exact` skips that, for the chart's smooth line.
+  function calcPriceChange(scores, price, magicNumber, exact) {
+    const sc = scores.slice(-5).reverse();
+    const params = getParams(sc.length);
     const wts = Array.isArray(params.weights) ? params.weights : [params.weights];
-    const prevPricedAt   = price / magicNumber;
-    const wa             = weightedMean(sc, wts);
-    const priceChangeRaw = magicNumber * params.price_change_factor * (wa - prevPricedAt);
-    const newPriceRaw    = Math.max(price + priceChangeRaw, BASEMENT);
-    const newPrice       = Math.round(newPriceRaw / 1000) * 1000;   // to the nearest $1,000
+    const priceChangeRaw = magicNumber * params.price_change_factor * (weightedMean(sc, wts) - price / magicNumber);
+    const unrounded = Math.max(price + priceChangeRaw, BASEMENT);
+    const newPrice = exact ? unrounded : Math.round(unrounded / 1000) * 1000;
     return { priceChange: newPrice - price, newPrice: newPrice };
   }
-
-  // The score the next game needs to hold the price.
-  function calcBreakeven(scores, price, magicNumber) {
-    const sc     = scores.filter(s => s !== null && s !== undefined).slice(-4).reverse();
-    const params = getParams(Math.min(sc.length + 1, 5));
-    if (!params) return null;
-
-    const wts          = Array.isArray(params.weights) ? params.weights : [params.weights];
-    const firstWeight  = wts[0];
-    const wtsBreakeven = Array.isArray(params.weights_breakeven) ? params.weights_breakeven : [];
-    const totalWeights = wtsBreakeven.reduce((a, b) => a + b, 0) + firstWeight;
-    const pricedAt     = price / magicNumber;
-
-    let weightedSumPrev = 0;
-    if (sc.length > 0 && wtsBreakeven.length > 0) {
-      weightedSumPrev = weightedMean(sc, wtsBreakeven) * wtsBreakeven.reduce((a, b) => a + b, 0);
+  // A player's price through the rounds under a path of magic numbers (path[r] for round r).
+  function project(p, path, exact) {
+    let price = p.price;
+    const scores = [], rounds = [];
+    for (let r = 1; r <= ROUNDS; r++) {
+      if (!gameOf(p, r)) { rounds.push({ bye: true, price: price, change: 0, magic: path[r] }); continue; }
+      scores.push(p.score);
+      const result = calcPriceChange(scores, price, path[r], exact);
+      rounds.push({ price: result.newPrice, change: result.priceChange, magic: path[r] });
+      price = result.newPrice;
     }
-    return Math.ceil((totalWeights * pricedAt - weightedSumPrev) / firstWeight);
+    return { rounds: rounds, total: price - p.price };
+  }
+  // His change by the last round with one magic number held through every round.
+  const held = (p, m, exact) => project(p, [START].concat(Array(ROUNDS).fill(m)), exact).total;
+
+  // ── The magic number chart: "Yours" follows the box ──────────────────────
+  window.bfProjectorMagic = function (el) {
+    magicChart = el;
+    bfChart(el);
+    drawYours();
+  };
+  function drawYours() {
+    if (magicChart) Plotly.restyle(magicChart, { y: [pathOf("yours")] }, [4]);
   }
 
-  // ── The player card and the score inputs ──────────────────────────────────
-  function showCard(p) {
-    document.getElementById("cardBadge").src = badgeSrc(p);
-    document.getElementById("cardName").textContent = p.name;
-    const logo = document.getElementById("cardLogo");
-    logo.src = logoSrc(p.club_id); logo.alt = p.club; logo.title = p.club;
-    document.getElementById("cardPosition").textContent = p.position;
-    document.getElementById("cardPrice").textContent = fmt(p.price);
-    document.getElementById("cardPricedAt").textContent = (p.price / mn(0)).toFixed(1);
-    document.getElementById("cardBreakeven").textContent = calcBreakeven([], p.price, mn(1));
-    const byes = byeRounds(p);
-    document.getElementById("cardBye").textContent = byes.length ? byes.map(r => `Round ${r}`).join(", ") : "None";
-    card.classList.add("visible");
-  }
+  // ── The price table and the sentence above it ────────────────────────────
+  function drawTable() {
+    const p = state.player;
+    const runs = PATHS.map(path => Object.assign({ run: project(p, pathOf(path.key)) }, path));
+    let head = "<thead><tr><th></th><th>Start</th>";
+    for (let r = 1; r <= ROUNDS; r++) head += `<th>R${r}</th>`;
+    head += "<th>By R" + ROUNDS + "</th></tr></thead>";
 
-  function buildRoundsGrid(p) {
-    roundsGrid.innerHTML = "";
-    for (let r = 1; r <= NUM_ROUNDS; r++) {
-      const game = gameOf(p, r);
-      const cell = document.createElement("div");
-      cell.className = "round-cell" + (game ? "" : " bye-round");
-      const head = game
-        ? `<span class="round-name">R${r}</span><span>${game.home ? "v" : "@"} ${game.opp}</span>${logoImg(game.opp_id, game.opp_name)}`
-        : `<span class="round-name">R${r}</span>`;
-      cell.innerHTML = `<label class="round-head" for="score_r${r}">${head}</label>` +
-        (game
-          ? `<input type="number" id="score_r${r}" min="0" max="250" inputmode="numeric" placeholder="Score" aria-label="Round ${r} score">`
-          : `<span class="bye">Bye</span>`);
-      roundsGrid.appendChild(cell);
-      if (game) cell.querySelector("input").addEventListener("input", recalculate);
+    let opp = '<tr class="pj-opp"><td>Opponent</td><td></td>', score = '<tr class="pj-score"><td>Score</td><td></td>';
+    for (let r = 1; r <= ROUNDS; r++) {
+      const g = gameOf(p, r);
+      opp += g
+        ? `<td><span class="pj-at" title="${g.home ? "v" : "at"} ${g.opp_name}">${g.home ? "v" : "@"}<img class="bf-logo" src="../assets/team-logos/${g.opp_id}.svg" alt="${g.opp_name}" width="60" height="20"></span></td>`
+        : "<td>Bye</td>";
+      score += `<td>${g ? p.score : "-"}</td>`;
     }
-    roundsGrid.classList.add("visible");
+    opp += "<td></td></tr>";
+    score += "<td></td></tr>";
+
+    const rows = runs.map(path => {
+      let row = `<tr><td><span class="pj-path"><svg class="pj-mark" viewBox="0 0 10 10" width="12" height="12" style="fill: var(${path.colour})" aria-hidden="true">${path.shape}</svg>${path.name}</span></td>`;
+      row += `<td>${money(p.price)}<span class="pj-sub">at ${number(START)}</span></td>`;
+      path.run.rounds.forEach(round => {
+        row += round.bye
+          ? `<td>${money(round.price)}<span class="pj-sub">Bye</span></td>`
+          : `<td>${money(round.price)}<span class="pj-sub"><span class="${changeClass(round.change)}">${signed(round.change)}</span> at ${number(round.magic)}</span></td>`;
+      });
+      return row + `<td class="pj-total ${changeClass(path.run.total)}">${signed(path.run.total)}</td></tr>`;
+    }).join("");
+    // Made as an element, not written as markup, so Quarto never reads it as a table to parse.
+    const table = document.createElement("table");
+    table.className = "bf-table pj-table";
+    table.innerHTML = head + "<tbody>" + opp + score + rows + "</tbody>";
+    document.getElementById("pj-table-card").replaceChildren(table);
+
+    // The sentence: where the estimate leaves him, the spread either side, and the magic
+    // number at which he holds his price. With the same score every round, his price drifts
+    // towards magic number x score, so he holds it where the magic number is price / score.
+    const total = key => runs.find(path => path.key === key).run.total;
+    const where = t => t > 0 ? money(t) + " up" : t < 0 ? money(t) + " down" : "where he started";
+    const holds = p.price / p.score;
+    const lowest = Math.min.apply(null, data.paths.low.slice(1)), highest = Math.max.apply(null, data.paths.high.slice(1));
+    const perHundred = Math.round((held(p, 10600) - held(p, 10400)) / 2 / 100) * 100;
+    let holdWords;
+    if (holds < lowest) holdWords = `He would hold his price only at a magic number of ${number(holds)}, below any reached since ${data.first_season}, so he rises whatever it does.`;
+    else if (holds > highest) holdWords = `He would hold his price only at a magic number of ${number(holds)}, above any reached since ${data.first_season}, so he falls whatever it does.`;
+    else holdWords = `He holds his price at a magic number of ${number(holds)}: above it he rises, below it he falls.`;
+    document.getElementById("pj-summary").innerHTML =
+      `Scoring <strong>${p.score}</strong> every round, ${p.name}, ${p.why}, is <strong>${where(total("estimate"))}</strong> by Round ${ROUNDS} on our estimate. ` +
+      `If the magic number runs high he is ${where(total("high"))}; if it runs low, ${where(total("low"))}; at yours, ${where(total("yours"))}. ` +
+      `${holdWords} Each 100 on the magic number moves his Round ${ROUNDS} price by about ${money(perHundred)}.`;
   }
 
-  // ── The projection ────────────────────────────────────────────────────────
-  function recalculate() {
-    if (!selectedPlayer) return;
-    const p = selectedPlayer;
-    const rows = { scores: [], priceChange: [], totalChange: [], price: [], pricedAt: [], breakeven: [] };
-    let price   = p.price;
-    let history = [];
-
-    for (let r = 1; r <= NUM_ROUNDS; r++) {
-      const game  = gameOf(p, r);
-      const input = game ? parseFloat(document.getElementById(`score_r${r}`).value) : NaN;
-      const score = isNaN(input) ? null : input;
-
-      if (score !== null) {
-        const result = calcPriceChange([...history, score], price, mn(r));
-        history = [...history, score];
-        if (result) {
-          rows.priceChange.push(result.priceChange);
-          price = result.newPrice;
-        } else {
-          rows.priceChange.push(null);
-        }
-        rows.totalChange.push(price - p.price);
-      } else {
-        rows.priceChange.push(null);
-        rows.totalChange.push(null);
+  // ── Price change by magic number ─────────────────────────────────────────
+  function drawSensitivity() {
+    const el = document.getElementById("pj-sensitivity");
+    const p = state.player;
+    const holds = p.price / p.score;
+    let lo = Math.min(9300, state.yours - 200), hi = Math.max(11100, state.yours + 200);
+    if (holds > 8500 && holds < 12500) { lo = Math.min(lo, holds - 200); hi = Math.max(hi, holds + 200); }
+    // The line and the points' places on it skip the $1,000 rounding, which would make the line
+    // a staircase; the points' words give the rounded figures the table shows.
+    const xs = [], ys = [];
+    for (let i = 0; i <= 120; i++) { const m = lo + (hi - lo) * i / 120; xs.push(m); ys.push(held(p, m, true)); }
+    // Where on the line one number moves his price as far as a path's five do.
+    const along = t => {
+      for (let i = 1; i < xs.length; i++) {
+        const a = ys[i - 1], b = ys[i];
+        if ((t >= a && t <= b) || (t <= a && t >= b)) return b === a ? xs[i] : xs[i - 1] + (xs[i] - xs[i - 1]) * (t - a) / (b - a);
       }
-      rows.scores.push(game ? (score === null ? "-" : score) : "Bye");
-      rows.price.push(price);
-      rows.pricedAt.push(price / mn(r));
-      rows.breakeven.push(calcBreakeven(history, price, mn(r + 1)));
-    }
-    renderTable(rows);
-    resultsSection.classList.add("visible");
-  }
-
-  function renderTable(rows) {
-    const p = selectedPlayer;
-    let head = "<tr><th>Round</th><th>Start</th>";
-    for (let r = 1; r <= NUM_ROUNDS; r++) head += `<th>R${r}</th>`;
-    head += "</tr>";
-
-    let opp = `<tr class="opp-row"><td>Opponent</td><td></td>`;
-    for (let r = 1; r <= NUM_ROUNDS; r++) {
-      const game = gameOf(p, r);
-      opp += game ? `<td>${logoImg(game.opp_id, game.opp_name)}</td>` : `<td class="bye-col">Bye</td>`;
-    }
-    opp += "</tr>";
-
-    const start = {
-      scores: "", priceChange: "", totalChange: "", price: fmt(p.price),
-      pricedAt: (p.price / mn(0)).toFixed(1), breakeven: calcBreakeven([], p.price, mn(1)),
-      magic: Math.round(mn(0)).toLocaleString("en-AU")
+      return null;
     };
-    const defs = [
-      { key: "scores",      label: "Score" },
-      { key: "priceChange", label: "Price change", diff: true },
-      { key: "totalChange", label: "Total change", diff: true },
-      { key: "price",       label: "Price", money: true },
-      { key: "pricedAt",    label: "Priced at", decimal: true },
-      { key: "breakeven",   label: "Next breakeven" },
-      { key: "magic",       label: "Magic number" }
-    ];
-    let body = opp;
-    for (const d of defs) {
-      body += `<tr><td>${d.label}</td><td>${start[d.key]}</td>`;
-      for (let i = 0; i < NUM_ROUNDS; i++) {
-        const bye = !gameOf(p, i + 1);
-        const v = d.key === "magic" ? Math.round(mn(i + 1)).toLocaleString("en-AU") : rows[d.key][i];
-        let text;
-        if (v === null || v === undefined || v === "-") text = "-";
-        else if (v === "Bye") text = "Bye";
-        else if (d.diff) text = fmtD(v);
-        else if (d.money) text = fmt(v);
-        else if (d.decimal) text = v.toFixed(1);
-        else text = v;
-        body += `<td class="${bye ? "bye-col" : ""}">${text}</td>`;
-      }
-      body += "</tr>";
+    const c = bfChart.colour;
+    const traces = [{
+      x: xs, y: ys, type: "scatter", mode: "lines", name: "One number all five rounds",
+      line: { color: c("--bf-chart-recent"), width: 2 },
+      hovertemplate: "Magic number %{x:,.0f}<br>%{y:+$,.0f} by Round " + ROUNDS + "<extra></extra>"
+    }].concat(PATHS.map(path => {
+      const total = project(p, pathOf(path.key)).total, exact = project(p, pathOf(path.key), true).total;
+      const x = path.key === "yours" ? state.yours : along(exact);
+      return {
+        x: [x], y: [exact], type: "scatter", mode: "markers", name: path.name,
+        marker: { color: c(path.colour), symbol: path.symbol, size: 14, line: { color: c("--bf-bg"), width: 2 } },
+        text: [`${path.name}: ${signed(total)} by Round ${ROUNDS}` + (path.key === "yours" ? `, at ${number(state.yours)}` : `<br>as far as ${number(x)} held all five rounds`)],
+        hovertemplate: "%{text}<extra></extra>"
+      };
+    }));
+    const shapes = [], annotations = [];
+    if (holds >= lo && holds <= hi) {
+      shapes.push({ type: "line", layer: "below", xref: "x", yref: "paper", x0: holds, x1: holds, y0: 0, y1: 1,
+                    line: { color: c("--bf-muted-fg"), width: 1, dash: "dot" } });
+      annotations.push({ xref: "x", yref: "paper", x: holds, y: 1, yanchor: "bottom", showarrow: false,
+                         text: "Holds his price at " + number(holds), font: { size: 12, color: c("--bf-muted-fg") } });
     }
-    document.getElementById("resultsTableContainer").innerHTML =
-      `<table class="bf-table"><thead>${head}</thead><tbody>${body}</tbody></table>`;
+    // Plotly.react replaces the whole layout, so it carries the theme's inks itself.
+    const rule = c("--bf-hairline-strong");
+    const small = narrow();
+    sensitivityNarrow = small;
+    const layout = {
+      font: { family: bfChart.family(), size: 12, color: c("--bf-muted-fg") },
+      paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
+      // The axes widen the margins to fit their labels and titles (automargin), from these.
+      // (A margin of 0 loses the titles' standoff, so the title runs into the labels.)
+      margin: { l: 16, r: 12, t: 56, b: 16 },
+      xaxis: { title: { text: small ? "Magic number" : "Magic number, held through Rounds 1 to " + ROUNDS, standoff: 8 },
+               tickformat: ",.0f", nticks: small ? 5 : 0, range: [lo, hi], showgrid: false, zeroline: false,
+               showline: true, linecolor: rule, ticks: "outside", tickcolor: rule, fixedrange: true, automargin: true },
+      yaxis: { title: { text: small ? "Change by Round " + ROUNDS : "Price change by Round " + ROUNDS, standoff: 8 },
+               tickformat: "$,.0f", gridcolor: c("--bf-hairline"), zeroline: true, zerolinecolor: rule, zerolinewidth: 1,
+               fixedrange: true, automargin: true },
+      legend: { orientation: "h", x: 0, y: 1.14, yanchor: "bottom" },
+      shapes: shapes, annotations: annotations,
+      hovermode: "closest",
+      hoverlabel: { bgcolor: c("--bf-pane"), bordercolor: rule, font: { family: bfChart.family(), size: 13, color: c("--bf-fg") } }
+    };
+    Plotly.react(el, traces, layout, { displayModeBar: false, responsive: true });
+    if (!sensitivityChart) {
+      sensitivityChart = el;
+      // A phone gets shorter axis titles: draw afresh when the window crosses that width.
+      bfChart(el, { redraw: drawSensitivity, fit: () => { if (narrow() !== sensitivityNarrow) drawSensitivity(); } });
+    }
   }
 
-  // ── Search ────────────────────────────────────────────────────────────────
-  let acIndex = -1;
+  function drawAll() {
+    drawTable();
+    drawSensitivity();
+  }
 
-  searchInput.addEventListener("input", () => {
-    const q = searchInput.value.trim().toLowerCase();
-    acList.innerHTML = "";
-    acIndex = -1;
-    if (q.length < 2) return;
-    players.filter(p => p.name.toLowerCase().includes(q)).slice(0, 12).forEach(p => {
-      const item = document.createElement("div");
-      item.className = "ac-item";
-      item.setAttribute("role", "option");
-      item.innerHTML = `<img class="bf-badge" src="${badgeSrc(p)}" alt="" width="14" height="20"><span>${p.name}</span>${logoImg(p.club_id, p.club)}`;
-      item.addEventListener("mousedown", () => selectPlayer(p));
-      acList.appendChild(item);
+  // ── Controls ──────────────────────────────────────────────────────────────
+  document.addEventListener("DOMContentLoaded", function () {
+    const buttons = document.querySelectorAll(".pj-player");
+    buttons.forEach(button => button.addEventListener("click", () => {
+      buttons.forEach(b => b.setAttribute("aria-pressed", String(b === button)));
+      state.player = data.players[Number(button.dataset.index)];
+      drawAll();
+    }));
+
+    // A typed magic number counts once it reads; until then the last one stays, and the
+    // box says what it needs.
+    const box = document.getElementById("pj-yours"), wrong = document.getElementById("pj-yours-wrong");
+    const [least, most] = data.yours_range;
+    box.value = number(state.yours);
+    box.addEventListener("input", () => {
+      const plain = box.value.replace(/[,\s]/g, "");
+      const value = /^\d+$/.test(plain) ? Number(plain) : NaN;
+      const ok = value >= least && value <= most;
+      wrong.hidden = ok || plain === "";
+      wrong.textContent = ok ? "" : `Type a magic number from ${number(least)} to ${number(most)}.`;
+      if (ok) box.removeAttribute("aria-invalid"); else box.setAttribute("aria-invalid", "true");
+      if (!ok) return;
+      state.yours = value;
+      drawYours();
+      drawAll();
     });
-  });
+    box.addEventListener("blur", () => { if (!box.hasAttribute("aria-invalid")) box.value = number(state.yours); });
 
-  searchInput.addEventListener("keydown", e => {
-    const items = acList.querySelectorAll(".ac-item");
-    if (e.key === "ArrowDown") acIndex = Math.min(acIndex + 1, items.length - 1);
-    else if (e.key === "ArrowUp") acIndex = Math.max(acIndex - 1, 0);
-    else if (e.key === "Enter" && items.length) {
-      items[Math.max(acIndex, 0)].dispatchEvent(new Event("mousedown"));
-      return;
-    } else if (e.key === "Escape") { acList.innerHTML = ""; return; }
-    else return;
-    e.preventDefault();
-    items.forEach((el, i) => el.classList.toggle("active", i === acIndex));
+    drawAll();
   });
-
-  document.addEventListener("click", e => {
-    if (!searchInput.contains(e.target) && !acList.contains(e.target)) acList.innerHTML = "";
-  });
-
-  function selectPlayer(p) {
-    selectedPlayer = p;
-    searchInput.value = p.name;
-    acList.innerHTML = "";
-    showCard(p);
-    buildRoundsGrid(p);
-    recalculate();
-  }
 })();
 </script>
 ```
