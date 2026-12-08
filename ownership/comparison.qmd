@@ -523,35 +523,41 @@ function updateComparisonPlot(playerIds) {
 
 // Update the Top 5 table
 function updateTopNTable(topNData) {
+  // A change shown to two decimals: green up, red down, muted when it rounds to nothing.
+  const change = (value) => {
+    const text = value.toFixed(2);
+    if (Number(text) === 0) return `<td class="num bf-na">0.00%</td>`;
+    return value > 0
+      ? `<td class="num bf-pos">+${text}%</td>`
+      : `<td class="num bf-neg">${text}%</td>`;
+  };
   const tableHtml = `
-    <table style="width: 100%; border-collapse: collapse; margin-top: 10px;">
-      <thead>
-        <tr style="background: var(--bf-surface); border-bottom: 1px solid var(--bf-hairline-strong);">
-          <th style="padding: 12px; text-align: left;">Player</th>
-          <th style="padding: 12px; text-align: left;">Position</th>
-          <th style="padding: 12px; text-align: right;">Price</th>
-          <th style="padding: 12px; text-align: right;">Current Ownership</th>
-          <th style="padding: 12px; text-align: right;">Change (Week)</th>
-          <th style="padding: 12px; text-align: right;">% Change (Week)</th>
-        </tr>
-      </thead>
-      <tbody>
-        ${topNData.map((player, idx) => `
-          <tr style="border-bottom: 1px solid var(--bf-hairline-strong); ${idx % 2 === 0 ? 'background: var(--bf-surface);' : ''}">
-            <td style="padding: 10px;">${player.full_name}</td>
-            <td style="padding: 10px;">${player.position}</td>
-            <td style="padding: 10px; text-align: right;">$${player.price.toLocaleString()}</td>
-            <td style="padding: 10px; text-align: right;">${player.ownership_adjusted_now.toFixed(2)}%</td>
-            <td style="padding: 10px; text-align: right; color: ${player.change_week >= 0 ? 'var(--bf-pos)' : 'var(--bf-neg)'};">
-              ${player.change_week >= 0 ? '+' : ''}${player.change_week.toFixed(2)}%
-            </td>
-            <td style="padding: 10px; text-align: right; color: ${player.percent_change_week >= 0 ? 'var(--bf-pos)' : 'var(--bf-neg)'};">
-              ${player.percent_change_week >= 0 ? '+' : ''}${(player.percent_change_week * 100).toFixed(2)}%
-            </td>
+    <div class="bf-table-card">
+      <table class="bf-table">
+        <thead>
+          <tr>
+            <th>Player</th>
+            <th>Position</th>
+            <th class="num">Price</th>
+            <th class="num">Ownership</th>
+            <th class="num">Week</th>
+            <th class="num">Week %</th>
           </tr>
-        `).join('')}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          ${topNData.map((player) => `
+            <tr>
+              <td>${player.full_name}</td>
+              <td>${player.position}</td>
+              <td class="num">$${player.price.toLocaleString("en-AU")}</td>
+              <td class="num">${player.ownership_adjusted_now.toFixed(2)}%</td>
+              ${change(player.change_week)}
+              ${change(player.percent_change_week * 100)}
+            </tr>
+          `).join('')}
+        </tbody>
+      </table>
+    </div>
   `;
   
   document.getElementById('top5-table-container').innerHTML = tableHtml;
