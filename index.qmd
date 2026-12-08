@@ -16,8 +16,9 @@ Ownership trends, price projections and player comparisons, built from the numbe
   <a class="bf-card" href="ownership/af.html"><span class="bf-card-title">AFL Fantasy ownership</span><span class="bf-card-text">Who coaches are picking each day, adjusted for unfinished teams.</span></a>
   <a class="bf-card" href="ownership/sc.html"><span class="bf-card-title">SuperCoach ownership</span><span class="bf-card-text">The same daily ownership picture for SuperCoach.</span></a>
   <a class="bf-card" href="ownership/comparison.html"><span class="bf-card-title">Compare players</span><span class="bf-card-text">Put several players' ownership side by side.</span></a>
-  <a class="bf-card" href="pricing/af_price_projector.html"><span class="bf-card-title">Price projector</span><span class="bf-card-text">See where an AFL Fantasy price is heading.</span></a>
-  <a class="bf-card" href="pricing/af_price_changes_r1.html"><span class="bf-card-title">Round 1 price changes</span><span class="bf-card-text">Every Round 1 price change in one table.</span></a>
+  <a class="bf-card" href="pricing/af_prices_2027.html"><span class="bf-card-title">2027 prices</span><span class="bf-card-text">Every player's 2027 AFL Fantasy price and position.</span></a>
+  <a class="bf-card" href="pricing/af_price_projector.html"><span class="bf-card-title">Price projector</span><span class="bf-card-text">See where a 2027 AFL Fantasy price is heading, round by round.</span></a>
+  <a class="bf-card" href="pricing/magic_numbers.html"><span class="bf-card-title">Magic numbers</span><span class="bf-card-text">How the magic number falls through a season, every season since 2014.</span></a>
   <a class="bf-card" href="ownership/afl_fantasy_pricing.html"><span class="bf-card-title">AFL Fantasy pricing explained</span><span class="bf-card-text">How prices and the magic number work.</span></a>
 </div>
 ```

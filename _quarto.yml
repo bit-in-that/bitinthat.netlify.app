@@ -57,10 +57,12 @@ website:
             href: "ownership/comparison.qmd"
       - text: Pricing
         menu:
+          - text: "2027 prices"
+            href: "pricing/af_prices_2027.qmd"
           - text: "Price projector"
             href: "pricing/af_price_projector.qmd"
-          - text: "Round 1 price changes"
-            href: "pricing/af_price_changes_r1.qmd"
+          - text: "Magic numbers"
+            href: "pricing/magic_numbers.qmd"
       - text: Articles
         menu:
           - text: "AFL Fantasy pricing explained"
