@@ -124,17 +124,21 @@ cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TR
 
 ```{=html}
 <style>
-  /* One column on a narrower screen, no wider than its tables need. A wide screen gives the
-     projector more room than a page of text takes, and sets the magic number beside the price
-     it moves. */
-  .pj-col { max-width: 820px; }
+  /* Three bands, one, two and one: the title and its lead centred, the magic number beside
+     the player's price, and the goal seek centred under them. A wide screen gives the page
+     more room than a page of text takes and sets the middle band's two columns side by side;
+     a narrower one stacks them in a centred column no wider than their tables need. */
+  #title-block-header, .pj-lead { text-align: center; }
+  #title-block-header p, .pj-lead p { margin-inline: auto; }
+  .pj-col { max-width: 820px; margin-inline: auto; }
+  .pj-seek { max-width: 760px; margin: 0 auto; text-align: center; }
+  .pj-seek p, .pj-seek .bf-table-note { margin-inline: auto; }
   @media (min-width: 1360px) {
-    .pj-col { max-width: none; }
+    .pj-col { max-width: none; margin: 0; }
     #quarto-content > main.content {
       grid-column: screen-start-inset / screen-end-inset; width: 100%; max-width: 1440px; justify-self: center;
     }
     .pj-grid { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 0 48px; align-items: start; }
-    .pj-grid #pj-seek-chart { height: 520px; }
   }
 
   /* Every table here spans its column */
@@ -171,7 +175,9 @@ cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TR
   }
   .pj-pick-button:hover, .pj-pick-button[aria-expanded="true"] { background: var(--bf-hover); }
   .pj-pick-button:focus-visible { outline: 2px solid var(--bf-red-ink); outline-offset: 2px; }
-  .pj-pick-shown { flex: 1; min-width: 0; }
+  /* A flex box, not a line of text: a line sits the badge on its baseline and leaves room for
+     descenders under it, so the name rode high in the button. */
+  .pj-pick-shown { display: flex; align-items: center; flex: 1; min-width: 0; }
   .pj-pick-face { display: inline-flex; align-items: center; gap: 10px; white-space: nowrap; }
   .pj-pick-face .bf-badge { height: 28px; }
   .pj-pick-score { font-variant-numeric: tabular-nums; color: var(--bf-muted-fg); }
@@ -202,7 +208,7 @@ cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TR
   .pj-why { margin: 4px 0 0; color: var(--bf-muted-fg); font-size: 14px; }
   .pj-define { margin: 12px 0 0; font-size: 14px; color: var(--bf-muted-fg); max-width: 72ch; }
 
-  /* His price round by round, under the path the toggle picks */
+  /* The player's price round by round, under the path the toggle picks */
   .pj-path-controls { margin: 20px 0 12px; }
   .pj-path-controls .pj-controls-label { font-size: 14px; font-weight: 500; }
   .bf-segmented button .pj-mark { margin-right: 6px; }
@@ -216,8 +222,9 @@ cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TR
   .pj-summary { margin-top: 12px; max-width: 72ch; }
 
   /* The goal seek */
-  .pj-seek-inputs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px 24px; margin: 8px 0 0; }
-  .pj-field { display: flex; flex-direction: column; gap: 6px; margin: 0; font-size: 14px; font-weight: 500; }
+  .pj-seek-inputs { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 12px 24px; margin: 8px 0 0; }
+  /* Each box under its label, and no wider than itself, so the $ sits inside its box. */
+  .pj-field { display: flex; flex-direction: column; align-items: center; gap: 6px; margin: 0; font-size: 14px; font-weight: 500; }
   .pj-field input { width: 132px; text-align: right; font-variant-numeric: tabular-nums; }
   .pj-money { position: relative; display: block; }
   .pj-money::before {
@@ -232,21 +239,11 @@ cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TR
   .pj-bench-table .pj-needed td { font-weight: 600; background: var(--bf-surface); }
   .pj-bench-table .pj-needed td:first-child { background: var(--bf-surface); }
 
-  /* The chart's axes fit their margins to their labels (automargin), which puts the titles
-     at the chart's edge, so the card holds it in from its own edges. The padding is the
-     card's, not the chart's: Plotly would count the chart's own padding as drawing room. */
-  .pj-chart-card {
-    margin: 16px 0; padding: 0 12px 4px; border-radius: 12px; overflow: hidden;
-    background: var(--bf-bg); box-shadow: 0 0 0 1px var(--bf-hairline-strong);
-  }
-  #pj-seek-chart { height: 440px; }
-
   @media (max-width: 575.98px) {
     .pj-pick-field, .pj-pick-button { width: 100%; min-width: 0; }
     .pj-facts { gap: 8px 24px; }
     .pj-facts dd { font-size: 18px; line-height: 26px; }
     .pj-magic-table input[type="text"] { width: 68px; }
-    #pj-seek-chart { height: 480px; }
   }
   @media (prefers-reduced-motion: reduce) { .pj-pick-button { transition: none; } }
 </style>
@@ -254,9 +251,11 @@ cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TR
 
 ::: {.pj-page}
 
+:::: {.pj-lead}
 A player's price changes after every round, by how far his recent scores beat the score he is priced at, which is his price divided by the magic number.
 Nobody knows the magic number until a round is played, so this page holds the scores still and lets the magic number move.
 Pick one of ten players, each scoring the same in every one of the first five rounds, and see his price under five paths of magic numbers: the lowest, average and highest of `r first_season` to `r last_season`, the BIT estimate, and your own.
+::::
 
 ::::: {.pj-grid}
 :::: {.pj-col}
@@ -326,7 +325,7 @@ magic_chart |>
 ::::
 :::: {.pj-col}
 
-## His price, Rounds 1 to 5
+## Player's price, Rounds 1 to 5
 
 ```{r players}
 #| output: asis
@@ -392,10 +391,9 @@ cat(fence, "{=html}\n", as.character(pick), "\n", fence, "\n", sep = "")
 ::::
 :::::
 
-## Price change by magic number
+:::: {.pj-seek}
 
-::::: {.pj-grid}
-:::: {.pj-col}
+## Price change by magic number
 
 What magic number would get him where you want him by Round 5?
 Set his score and the price change you're after, and this finds the one magic number that, held through Rounds 1 to 5, gets him there, then sets it against the five paths.
@@ -420,20 +418,12 @@ A path's number is the one magic number that, held through all five rounds, move
 Later rounds count for more in it: by then more of his scores count towards each price change.
 :::
 
-::::
-:::: {.pj-col}
-
-```{=html}
-<div class="pj-chart-card"><div id="pj-seek-chart" role="img" aria-label="His price change by Round 5 at each magic number held through Rounds 1 to 5"></div></div>
-```
-
-::::
-:::::
-
 ::: {.bf-table-note}
 Projections only, from AFL Fantasy's pricing formula: after each round a player's price moves by a share of the gap between his recent scores, weighted to the latest, and the score he is priced at, rounded to $1,000 and never below $230,000.
 2020's quarters were 16 minutes, so its magic numbers are scaled up by a quarter; [Magic numbers](magic_numbers.qmd) has the full history.
 :::
+
+::::
 
 :::
 
@@ -468,8 +458,7 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
     score: data.players[0].score,
     target: 0
   };
-  let magicChart = null, seekChart = null, seekNarrow = null;
-  const narrow = () => window.matchMedia("(max-width: 575.98px)").matches;
+  let magicChart = null;
 
   const money = v => "$" + Math.round(Math.abs(v)).toLocaleString("en-AU");
   const signed = v => (v > 0 ? "+" : v < 0 ? "-" : "") + money(v);
@@ -646,7 +635,7 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
     const runs = PATHS.map(path => {
       const magic = pathOf(path.key);
       const exact = project(p, magic, true, score).total;
-      return { path: path, total: project(p, magic, false, score).total, exact: exact, as: solve(f, exact, SEEK[0], SEEK[1]) };
+      return { path: path, total: project(p, magic, false, score).total, as: solve(f, exact, SEEK[0], SEEK[1]) };
     });
     return { p: p, score: score, target: target, f: f, needed: needed, orLower: orLower, runs: runs };
   }
@@ -696,83 +685,6 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
              `<td class="${changeClass(run.total)}">${signed(run.total)}</td></tr>`;
     }).join("");
     putTable("pj-bench-card", "pj-bench-table", head + "<tbody>" + rows + "</tbody>");
-
-    drawSeekChart(s);
-  }
-
-  function drawSeekChart(s) {
-    const el = document.getElementById("pj-seek-chart");
-    const p = s.p;
-    // The range: every path's number and the one needed, with room either side.
-    const placed = s.runs.filter(run => run.as !== null);
-    const marks = placed.map(run => run.as);
-    const neededShown = s.needed !== null && s.needed >= 6000 && s.needed <= 15000;
-    if (neededShown) marks.push(s.needed);
-    let lo = Math.min.apply(null, marks) - 250, hi = Math.max.apply(null, marks) + 250;
-    if (hi - lo < 1400) { const mid = (lo + hi) / 2; lo = mid - 700; hi = mid + 700; }
-    lo = Math.floor(lo / 100) * 100; hi = Math.ceil(hi / 100) * 100;
-    // The line skips the $1,000 rounding, which would make it a staircase; the points' words
-    // give the rounded figures the tables show.
-    const xs = [], ys = [];
-    for (let i = 0; i <= 120; i++) { const m = lo + (hi - lo) * i / 120; xs.push(m); ys.push(s.f(m)); }
-    const c = bfChart.colour;
-    const traces = [{
-      // The x axis's title names the line, so the legend lists only the paths.
-      x: xs, y: ys, type: "scatter", mode: "lines", name: "One number held all five rounds", showlegend: false,
-      line: { color: c("--bf-chart-recent"), width: 2 },
-      hovertemplate: "Magic number %{x:,.0f}<br>%{y:+$,.0f} by Round " + ROUNDS + "<extra></extra>"
-    }].concat(placed.map(run => ({
-      x: [run.as], y: [run.exact], type: "scatter", mode: "markers", name: run.path.name,
-      marker: { color: c(run.path.colour), symbol: run.path.symbol, size: 14, line: { color: c("--bf-bg"), width: 2 } },
-      text: [`${run.path.name}: ${signed(run.total)} by Round ${ROUNDS}<br>as far as ${number(run.as)} held all five rounds`],
-      hovertemplate: "%{text}<extra></extra>"
-    })));
-    const rule = c("--bf-hairline-strong"), muted = c("--bf-muted-fg");
-    const shapes = [], annotations = [];
-    const targetShown = s.target >= Math.min.apply(null, ys) && s.target <= Math.max.apply(null, ys);
-    if (targetShown) {
-      shapes.push({ type: "line", layer: "below", xref: "paper", yref: "y", x0: 0, x1: 1, y0: s.target, y1: s.target,
-                    line: { color: muted, width: 1, dash: "dash" } });
-    }
-    if (neededShown) {
-      shapes.push({ type: "line", layer: "below", xref: "x", yref: "paper", x0: s.needed, x1: s.needed, y0: 0, y1: 1,
-                    line: { color: muted, width: 1, dash: "dot" } });
-      annotations.push({ xref: "x", yref: "paper", x: s.needed, y: 1, yanchor: "bottom", showarrow: false,
-                         text: "Needs " + number(s.needed), font: { size: 12, color: c("--bf-fg") } });
-      // Under the paths' marks, so a path that lands on it still shows.
-      traces.splice(1, 0, {
-        x: [s.needed], y: [s.target], type: "scatter", mode: "markers", name: "Needed", showlegend: false,
-        marker: { color: c("--bf-bg"), symbol: "circle", size: 14, line: { color: c("--bf-fg"), width: 2 } },
-        text: [`Needed: ${number(s.needed)} held all five rounds<br>for ${signed(s.target)} by Round ${ROUNDS}`],
-        hovertemplate: "%{text}<extra></extra>"
-      });
-    }
-    // Plotly.react replaces the whole layout, so it carries the theme's inks itself.
-    const small = narrow();
-    seekNarrow = small;
-    const layout = {
-      font: { family: bfChart.family(), size: 12, color: muted },
-      paper_bgcolor: "rgba(0,0,0,0)", plot_bgcolor: "rgba(0,0,0,0)",
-      // The axes widen the margins to fit their labels and titles (automargin), from these.
-      // (A margin of 0 loses the titles' standoff, so the title runs into the labels.)
-      margin: { l: 16, r: 12, t: 56, b: 16 },
-      xaxis: { title: { text: small ? "Magic number" : "Magic number, held through Rounds 1 to " + ROUNDS, standoff: 8 },
-               tickformat: ",.0f", nticks: small ? 5 : 0, range: [lo, hi], showgrid: false, zeroline: false,
-               showline: true, linecolor: rule, ticks: "outside", tickcolor: rule, fixedrange: true, automargin: true },
-      yaxis: { title: { text: small ? "Change by Round " + ROUNDS : "Price change by Round " + ROUNDS, standoff: 8 },
-               tickformat: "$,.0f", gridcolor: c("--bf-hairline"), zeroline: true, zerolinecolor: rule, zerolinewidth: 1,
-               fixedrange: true, automargin: true },
-      legend: { orientation: "h", x: 0, y: 1.14, yanchor: "bottom" },
-      shapes: shapes, annotations: annotations,
-      hovermode: "closest",
-      hoverlabel: { bgcolor: c("--bf-pane"), bordercolor: rule, font: { family: bfChart.family(), size: 13, color: c("--bf-fg") } }
-    };
-    Plotly.react(el, traces, layout, { displayModeBar: false, responsive: true });
-    if (!seekChart) {
-      seekChart = el;
-      // A phone gets shorter axis titles: draw afresh when the window crosses that width.
-      bfChart(el, { redraw: () => drawSeekChart(seek()), fit: () => { if (narrow() !== seekNarrow) drawSeekChart(seek()); } });
-    }
   }
 
   // ── The player pick-list, as the BIT app's: Down, Enter or Space on the button opens it,
