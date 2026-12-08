@@ -487,7 +487,7 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
     return s / w;
   }
   // The price after a round: scores oldest first, the latest last. AFL Fantasy rounds each
-  // price to the nearest $1,000; `exact` skips that, for the chart's smooth line.
+  // price to the nearest $1,000; `exact` skips that, for the smooth figures between those steps.
   function calcPriceChange(scores, price, magicNumber, exact) {
     const sc = scores.slice(-5).reverse();
     const params = getParams(sc.length);
@@ -513,16 +513,15 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
   }
   // His change by the last round with one magic number held through every round.
   const held = (p, m, exact, score) => project(p, [START].concat(Array(ROUNDS).fill(m)), exact, score).total;
-  // The highest magic number in [lo, hi] at which f, which never falls as the magic number
-  // rises, is still no more than the target; null where the target is out of f's reach.
-  // (Highest, so a player stuck at the basement price holds it "at this number or lower".)
-  function solve(f, target, lo, hi) {
-    if (target < f(lo) - 0.5 || target > f(hi) + 0.5) return null;
-    for (let i = 0; i < 60; i++) {
-      const mid = (lo + hi) / 2;
-      if (f(mid) <= target) lo = mid; else hi = mid;
+  // The highest whole magic number in SEEK at which f, which never falls as the magic number
+  // rises, is no more than `value`; one below SEEK where even its lowest number gives more.
+  function highest(f, value) {
+    let lo = SEEK[0] - 1, hi = SEEK[1];
+    while (lo < hi) {
+      const mid = Math.ceil((lo + hi) / 2);
+      if (f(mid) <= value) lo = mid; else hi = mid - 1;
     }
-    return (lo + hi) / 2;
+    return lo;
   }
 
   // ── The magic number chart and table: "Yours" follows the typed numbers ──
@@ -619,7 +618,7 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
     putTable("pj-price-card", "pj-price-table", head + "<tbody>" + rows + "</tbody>" + foot);
 
     const where = t => t > 0 ? `<strong>${money(t)} up</strong>` : t < 0 ? `<strong>${money(t)} down</strong>` : "<strong>where he started</strong>";
-    const perHundred = Math.round((held(p, 10600) - held(p, 10400)) / 2 / 100) * 100;
+    const perHundred = Math.round((held(p, 10600, true) - held(p, 10400, true)) / 2 / 100) * 100;
     document.getElementById("pj-summary").innerHTML =
       `Scoring ${p.score} every round, ${p.name} is ${where(run.total)} by Round ${ROUNDS} on ${path.words}. ` +
       `Each 100 on the magic number moves his Round ${ROUNDS} price by about ${money(perHundred)}.`;
@@ -628,22 +627,33 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
   // ── The goal seek: the magic number that gets him to the price change sought ──
   function seek() {
     const p = state.player, score = state.score, target = state.target;
-    const f = m => held(p, m, true, score);
-    const needed = solve(f, target, SEEK[0], SEEK[1]);
-    // Stuck at the basement price, he holds it at the number found or any lower one.
-    const orLower = needed !== null && Math.abs(f(needed - 100) - f(needed)) < 1;
+    const f = m => held(p, m, false, score), smooth = m => held(p, m, true, score);
+    // The furthest he can fall. Stuck there (at the basement price), he finishes the same at
+    // the number found or any lower one.
+    const floor = f(SEEK[0]);
+    const orLower = target === floor;
+    const needed = target < floor || target > f(SEEK[1]) ? null
+      : orLower ? highest(f, floor) : highest(f, target - 1) + 1;
     const runs = PATHS.map(path => {
       const magic = pathOf(path.key);
-      const exact = project(p, magic, true, score).total;
-      return { path: path, total: project(p, magic, false, score).total, as: solve(f, exact, SEEK[0], SEEK[1]) };
+      const total = project(p, magic, false, score).total;
+      // The held numbers that finish him where this path does run from `from` to `to`, none
+      // where rounding steps over its total; of them, the one nearest it before rounding.
+      const from = highest(f, total - 1) + 1, to = highest(f, total);
+      const near = highest(smooth, project(p, magic, true, score).total);
+      const as = total === floor ? to
+        : from > to ? (total >= target ? from : to)
+        : Math.min(Math.max(near, from), to);
+      return { path: path, total: total, as: as, label: number(as) + (total === floor ? " or lower" : "") };
     });
-    return { p: p, score: score, target: target, f: f, needed: needed, orLower: orLower, runs: runs };
+    const ends = needed === null ? target : f(needed);
+    return { p: p, score: score, target: target, f: f, needed: needed, orLower: orLower, ends: ends, runs: runs };
   }
 
   function drawSeek() {
     const s = seek(), p = s.p;
-    const goal = s.target === 0 ? "hold his price" : `be ${money(s.target)} ${s.target > 0 ? "up" : "down"}`;
-    document.getElementById("pj-needed").textContent = s.needed === null ? "None" : number(s.needed) + (s.orLower ? " or lower" : "");
+    const needed = s.needed === null ? null : number(s.needed) + (s.orLower ? " or lower" : "");
+    document.getElementById("pj-needed").textContent = needed === null ? "None" : needed;
 
     let words;
     if (s.needed === null) {
@@ -651,37 +661,41 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
       else if (p.price + s.target < BASEMENT) words = `${p.name} can't fall below the basement price of ${money(BASEMENT)}, so no magic number takes him ${money(s.target)} down.`;
       else words = `Scoring ${s.score} a round, ${p.name} can't fall that far by Round ${ROUNDS}, whatever the magic number.`;
     } else {
-      // The higher the magic number, the further he rises, so a path above the number found
-      // gets him there or better, and one below falls short.
-      const placed = s.runs.filter(run => run.as !== null);
-      const reach = placed.filter(run => run.as >= s.needed - 0.5), miss = placed.filter(run => run.as < s.needed - 0.5);
+      // A path gets him there or better by where it finishes him. Its number can equal the
+      // one needed, so "below" is said only of numbers that are all higher.
+      const reach = s.runs.filter(run => run.total >= s.target), miss = s.runs.filter(run => run.total < s.target);
+      const clear = reach.every(run => run.as > s.needed);
       const named = runs => listWords(runs.map(run => run.path.key === "estimate" ? "the BIT estimate" : run.path.name));
-      const ends = s.target === 0 ? "holds his price" : `is ${money(s.target)} ${s.target > 0 ? "up" : "down"}`;
+      const ends = s.ends === 0 ? "holds his price" : `is ${money(s.ends)} ${s.ends > 0 ? "up" : "down"}`;
       words = `Scoring ${s.score} a round, ${p.name} ${ends} by Round ${ROUNDS} with the magic number at ` +
-              `${number(s.needed)}${s.orLower ? " or lower" : ""} through Rounds 1 to ${ROUNDS}. `;
-      if (!miss.length) {
-        const lowest = placed.reduce((a, b) => a.as < b.as ? a : b);
-        words += `That is below all five paths, even ${lowest.path.name}'s ${number(lowest.as)}, so every one gets him there or better.`;
+              `${needed} through Rounds 1 to ${ROUNDS}. `;
+      if (s.orLower) {
+        words += "He can't finish any lower than that, so every path gets him there or better.";
+      } else if (!miss.length) {
+        const lowest = reach.reduce((a, b) => a.as < b.as ? a : b);
+        words += clear
+          ? `That is below all five paths, even ${lowest.path.name}'s ${lowest.label}, so every one gets him there or better.`
+          : "Every one of the five paths gets him there or better.";
       } else if (!reach.length) {
-        const highest = placed.reduce((a, b) => a.as > b.as ? a : b);
-        words += `That is above all five paths, even ${highest.path.name}'s ${number(highest.as)}, so none gets him there.`;
+        const nearest = miss.reduce((a, b) => a.as > b.as ? a : b);
+        words += `That is above all five paths, even ${nearest.path.name}'s ${nearest.label}, so none gets him there.`;
       } else if (miss.length <= reach.length) {
-        words += `That is above ${named(miss)} but below the rest, so every path but ${named(miss)} gets him there or better.`;
+        words += `That is above ${named(miss)}${clear ? " but below the rest" : ""}, so every path but ${named(miss)} gets him there or better.`;
       } else {
-        words += `That is below ${named(reach)} but above the rest, so only ${named(reach)} ` +
-                 (reach.length === 1 ? "gets" : "get") + " him there or better.";
+        words += (clear ? `That is below ${named(reach)} but above the rest` : `That is above every path but ${named(reach)}`) +
+                 `, so only ${named(reach)} ` + (reach.length === 1 ? "gets" : "get") + " him there or better.";
       }
     }
     document.getElementById("pj-seek-summary").textContent = words;
 
     // Against the five paths.
     const head = "<thead><tr><th>Path</th><th>Magic number</th><th>Against needed</th><th>By R" + ROUNDS + "</th></tr></thead>";
-    let rows = `<tr class="pj-needed"><td>Needed</td><td>${s.needed === null ? "-" : number(s.needed)}</td><td></td>` +
-               `<td class="${changeClass(s.target)}">${signed(s.target)}</td></tr>`;
+    let rows = `<tr class="pj-needed"><td>Needed</td><td>${needed === null ? "-" : needed}</td><td></td>` +
+               `<td class="${changeClass(s.ends)}">${signed(s.ends)}</td></tr>`;
     rows += s.runs.map(run => {
-      const gap = s.needed === null || run.as === null ? null : run.as - s.needed;
-      return `<tr><td>${nameOf(run.path)}</td><td>${run.as === null ? "-" : number(run.as)}</td>` +
-             `<td class="${gap === null ? "" : gap >= -0.5 ? "bf-pos" : "bf-neg"}">${gap === null ? "" : signedNumber(gap)}</td>` +
+      const gap = s.needed === null ? "" : signedNumber(run.as - s.needed);
+      return `<tr><td>${nameOf(run.path)}</td><td>${run.label}</td>` +
+             `<td class="${s.needed === null ? "" : run.total >= s.target ? "bf-pos" : "bf-neg"}">${gap}</td>` +
              `<td class="${changeClass(run.total)}">${signed(run.total)}</td></tr>`;
     }).join("");
     putTable("pj-bench-card", "pj-bench-table", head + "<tbody>" + rows + "</tbody>");
