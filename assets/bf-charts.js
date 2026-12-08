@@ -1,0 +1,97 @@
+// BIT Fantasy's Plotly charts, in whichever of the site's two themes is showing.
+//
+// Plotly draws in fixed colours, so a chart names its colours by the theme's CSS variables
+// instead (assets/light.scss and assets/dark.scss), and bfChart paints them from the theme
+// on show, and again whenever the reader switches theme. A trace names its colour in `meta`:
+//
+//   meta: {colour: "--bf-chart-red"}                            its line and markers
+//   meta: {colour: "--bf-chart-recent", fill: "--bf-chart-band"} and the area it fills
+//   meta: {ramp: ["--bf-chart-old", "--bf-chart-recent", 0.25]}  a step along a ramp
+//
+// The chart's text, axis lines, grid and hover labels take the theme's own inks.
+//
+// A page that draws a chart itself (Plotly.react) colours it with bfChart.colour, names its
+// font with bfChart.family(), and passes `redraw`, which bfChart calls on a theme switch.
+(function () {
+  var probe = null;
+  var charts = [];
+  var fontsIn = false;
+
+  // A theme colour, written as Plotly reads colours: rgb() or rgba() with commas.
+  function colour(name) {
+    if (!probe) {
+      probe = document.createElement("span");
+      probe.style.display = "none";
+      document.body.appendChild(probe);
+    }
+    probe.style.color = "var(" + name + ")";
+    return getComputedStyle(probe).color;
+  }
+
+  function mix(from, to, t) {
+    var a = from.match(/[\d.]+/g).map(Number), b = to.match(/[\d.]+/g).map(Number);
+    return "rgb(" + [0, 1, 2].map(function (i) { return Math.round(a[i] + (b[i] - a[i]) * t); }).join(",") + ")";
+  }
+
+  // Plotly keeps each label's measured width, keyed by its text and style, so labels drawn
+  // before Inter loads keep the fallback font's narrower widths, and a legend clips its
+  // longest names. The font is named one way until Inter is in and another way after, so
+  // every label is measured afresh once it is.
+  function family() {
+    return fontsIn ? "Inter, sans-serif" : "Inter, system-ui, sans-serif";
+  }
+
+  function paint(el) {
+    var indices = [], lines = [], fills = [];
+    el.data.forEach(function (trace, i) {
+      var meta = trace.meta;
+      if (!meta || typeof meta !== "object" || (!meta.colour && !meta.ramp)) return;
+      indices.push(i);
+      lines.push(meta.ramp ? mix(colour(meta.ramp[0]), colour(meta.ramp[1]), meta.ramp[2]) : colour(meta.colour));
+      fills.push(meta.fill ? colour(meta.fill) : "rgba(0,0,0,0)");
+    });
+    if (indices.length) Plotly.restyle(el, { "line.color": lines, "marker.color": lines, fillcolor: fills }, indices);
+    var rule = colour("--bf-hairline-strong");
+    Plotly.relayout(el, {
+      "font.family": family(),
+      "font.color": colour("--bf-muted-fg"),
+      "xaxis.linecolor": rule, "xaxis.tickcolor": rule,
+      "yaxis.gridcolor": colour("--bf-hairline"), "yaxis.zerolinecolor": rule,
+      "hoverlabel.bgcolor": colour("--bf-pane"), "hoverlabel.bordercolor": rule,
+      "hoverlabel.font.color": colour("--bf-fg")
+    });
+  }
+
+  function refresh(chart) {
+    if (chart.options.redraw) chart.options.redraw(chart.el);
+    paint(chart.el);
+  }
+
+  // Take charge of a drawn chart: paint it now and on every theme switch, and lay it out for
+  // its width with `fit(el, force)`, now and as the window resizes.
+  function bfChart(el, options) {
+    var chart = { el: el, options: options || {} };
+    charts.push(chart);
+    paint(el);
+    if (chart.options.fit) {
+      chart.options.fit(el, true);
+      window.addEventListener("resize", function () { chart.options.fit(el, false); });
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", function () {
+    new MutationObserver(function () { charts.forEach(refresh); })
+      .observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  });
+  if (document.fonts) {
+    document.fonts.load("12px Inter").then(function () {
+      fontsIn = true;
+      charts.forEach(refresh);
+    });
+  }
+
+  bfChart.paint = paint;
+  bfChart.colour = colour;
+  bfChart.family = family;
+  window.bfChart = bfChart;
+})();

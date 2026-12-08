@@ -36,6 +36,13 @@ body.quarto-dark {
   --bf-pane: #141416;
   --bf-scrim: rgb(0 0 0 / 55%);
   --bf-shadow-pane: -12px 0 32px rgb(0 0 0 / 45%);
+  // Chart colours (assets/bf-charts.js paints Plotly charts with them).
+  --bf-chart-red: #EB2427;
+  --bf-chart-blue: #338CED;
+  --bf-chart-amber: #D28E05;
+  --bf-chart-old: #34343A;
+  --bf-chart-recent: #7A7A84;
+  --bf-chart-band: rgb(122 122 132 / 22%);
 }
 
 .sourceCode, .bi-github, .darkModeOnly { display: block !important; }
