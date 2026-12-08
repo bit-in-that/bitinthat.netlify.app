@@ -41,6 +41,19 @@ include-in-header:
   .article-figure .bf-badge { height: 28px; }
   .article-badges td { padding-top: 2px; padding-bottom: 2px; }
   .article-figure .plotly.html-widget { margin: 0; }
+  /* A heading or a worked example about one player wears his badge beside it. (Pandoc puts a
+     heading's class on its section.) The contents list leaves the badge out. */
+  .article-player > h2 { display: flex; align-items: center; gap: 12px; }
+  .article-player > h2 .bf-badge { height: 36px; }
+  .equation-player p { display: flex; align-items: center; justify-content: center; gap: 16px; }
+  .equation-player p > .math { min-width: 0; }
+  .equation-player .bf-badge { height: 40px; }
+  /* A phone has no room beside the equation, so the badge stands over it. */
+  @media (max-width: 575.98px) {
+    .equation-player p { flex-direction: column; gap: 0; }
+    .equation-player p > .math { max-width: 100%; }
+  }
+  #TOC .bf-badge { display: none; }
 
   /* A column of sentences wraps, rather than stretch the table */
   .bf-table td.article-wrap { white-space: normal; min-width: 12rem; }
@@ -212,9 +225,9 @@ $$\text{Priced at}_r = \frac{\text{Price}_r}{\text{Magic Number}_r} \quad \text{
 
 For the upcoming year (2026), the starting magic number is **10,490**. Initially, the most expensive player in the game is Bailey Smith, who has a price tag of $1,220,000.
 
-::: {.equation-block}
+::: {.equation-block .equation-player}
 
-$$\text{Bailey Smith Initial "Priced at"} = \frac{1{,}220{,}000}{10{,}490} = \mathbf{116.3}$$
+`r badge("Bailey Smith", 2026)`$$\text{Bailey Smith Initial "Priced at"} = \frac{1{,}220{,}000}{10{,}490} = \mathbf{116.3}$$
 
 :::
 
@@ -434,7 +447,7 @@ This highlights the idea of selecting players of value. With the uber premiums, 
 
 ---
 
-## Tom Mitchell (Titch) 2018
+## `r badge("Tom Mitchell", 2018)`Tom Mitchell (Titch) 2018 {.article-player}
 
 Going into the season Titch was "priced at" 127 based off his 2017 average. He comes out with 156, 137 and 148 in the first three rounds, going up $45,000 over these first three rounds - his "priced at" jumps from 127 to 137.
 
