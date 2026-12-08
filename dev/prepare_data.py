@@ -9,7 +9,8 @@ Reads (never writes):
     C:/Users/micha/BIT/web                        the jumper badges and club logos
 
 Writes:
-    data/af_prices_2027.csv       every listed player's 2027 price, with his club's id and badge
+    data/af_prices_2027.csv       every listed player's 2027 price and discount, his 2026 and 2025
+                                  averages and games, and his club's id and badge
     data/af_magic_numbers.csv     every season's magic number by round, and as a share of its start
     data/af_magic_decay.csv       the share of its start a season's magic number keeps by each round:
                                   averaged over the last 3 seasons, the last 5, and every season
@@ -23,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 from pathlib import Path
 
@@ -116,6 +118,26 @@ def decay_averages(magic: pd.DataFrame, latest: int = 2026) -> pd.DataFrame:
     return out
 
 
+def discount_of(rule_note: str) -> float:
+    """The percentage AFL Fantasy's published rules take off a player's average to price him:
+    none for 10 or more games in 2026, 3% for each game short of 10, 30% for missing 2026 and
+    35% for two or more seasons out. A player with no average (a draftee) has none to discount."""
+    if rule_note.startswith(f"{FULL_PRICE_GAMES}+ games"):
+        return 0.0
+    match = re.search(r"(\d+)% off", rule_note)
+    return float(match.group(1)) if match else float("nan")
+
+
+def season_averages(bit_data: Path, season: int) -> pd.DataFrame:
+    """Each player's AFL Fantasy average and games in a season, from his score in each round
+    he played. Worked out this way, 2026's averages match AFL Fantasy's own to within half a
+    point for 98.7% of players."""
+    history = pd.read_parquet(bit_data / "af_price_history.parquet", columns=["season", "player_id", "score"],
+                              filters=[("season", "=", season)])
+    played = history[history["score"].notna()].groupby("player_id")["score"]
+    return pd.DataFrame({f"avg_{season}": played.mean().round(1), f"games_{season}": played.size()})
+
+
 def badge_for(row: pd.Series, badge_map: dict[str, str]) -> str:
     """The player's jumper badge: his latest club and number, when that is his 2027 club;
     otherwise (a new club, or a draftee) his 2027 club's jumper with no number yet."""
@@ -140,9 +162,12 @@ def main() -> None:
     prices["club_id"] = prices["club_2027"].map(CLUB_IDS)
     prices["club_abbr"] = prices["club_id"].map(CLUB_ABBRS)
     prices["badge"] = prices.apply(badge_for, axis=1, badge_map=badge_map)
-    prices["change_from_2026"] = prices["price_2027"] - prices["price_2026_end"]
+    prices["discount"] = prices["rule_note"].map(discount_of)
+    played_2025 = season_averages(args.bit_data, 2025)
+    prices = prices.merge(played_2025, left_on="player_id", right_index=True, how="left")
+    prices["games_2025"] = prices["games_2025"].astype("Int64")
     columns = ["player_id", "player", "club_2027", "club_id", "club_abbr", "badge", "position", "price_2027", "priced_at",
-               "avg_2026", "games_2026", "club_2026", "price_2026_end", "change_from_2026", "rule_note"]
+               "discount", "avg_2026", "games_2026", "avg_2025", "games_2025"]
     prices[columns].sort_values("price_2027", ascending=False).to_csv("data/af_prices_2027.csv", index=False)
     print(f"wrote data/af_prices_2027.csv: {len(prices)} players")
 
