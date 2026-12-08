@@ -80,7 +80,7 @@ chart <- chart |>
     yaxis = list(title = list(text = paste0("Magic number, scaled to start at ", fmt_int(start_2027)), standoff = 8),
                  tickformat = ",.0f", zeroline = FALSE, fixedrange = TRUE),
     legend = list(orientation = "v", x = 1.02, y = 1, font = list(size = 12),
-                  grouptitlefont = list(size = 12), tracegroupgap = 12),
+                  grouptitlefont = list(size = 12), tracegroupgap = 12, groupclick = "toggleitem"),
     hovermode = "closest",
     hoverlabel = list(font = list(family = "Inter, system-ui, sans-serif", size = 13))
   ) |>

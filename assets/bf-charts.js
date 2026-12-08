@@ -70,12 +70,30 @@
     paint(chart.el);
   }
 
+  // Plotly's double-click keeps a whole legend group showing, so a legend that toggles item
+  // by item shows the one trace on its own, and a second double-click brings all back.
+  function isolateOnDoubleClick(el) {
+    el.on("plotly_legenddoubleclick", function (event) {
+      var picked = event.curveNumber;
+      if (picked === undefined) return true;
+      var alone = el.data.every(function (trace, i) {
+        return (trace.visible !== "legendonly") === (i === picked);
+      });
+      Plotly.restyle(el, { visible: el.data.map(function (trace, i) {
+        return alone || i === picked ? true : "legendonly";
+      }) });
+      return false;
+    });
+  }
+
   // Take charge of a drawn chart: paint it now and on every theme switch, and lay it out for
   // its width with `fit(el, force)`, now and as the window resizes.
   function bfChart(el, options) {
     var chart = { el: el, options: options || {} };
     charts.push(chart);
     paint(el);
+    var legend = el._fullLayout.legend;
+    if (legend && legend.groupclick === "toggleitem") isolateOnDoubleClick(el);
     if (chart.options.fit) {
       chart.options.fit(el, true);
       window.addEventListener("resize", function () { chart.options.fit(el, false); });

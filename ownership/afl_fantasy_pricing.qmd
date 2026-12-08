@@ -183,7 +183,7 @@ season_chart <- function(data, value, y_title, y_format, left, phone_height) {
                    showgrid = FALSE, zeroline = FALSE, showline = TRUE, ticks = "outside", fixedrange = TRUE),
       yaxis = list(title = list(text = y_title, standoff = 8), tickformat = y_format, zeroline = FALSE, fixedrange = TRUE),
       legend = list(orientation = "v", x = 1.02, y = 1, font = list(size = 12),
-                    grouptitlefont = list(size = 12), tracegroupgap = 12),
+                    grouptitlefont = list(size = 12), tracegroupgap = 12, groupclick = "toggleitem"),
       hovermode = "closest",
       hoverlabel = list(font = list(family = "Inter, system-ui, sans-serif", size = 13))
     ) |>
