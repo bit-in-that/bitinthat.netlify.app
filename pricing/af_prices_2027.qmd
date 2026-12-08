@@ -1,0 +1,179 @@
+---
+title: "2027 AFL Fantasy prices"
+subtitle: "Every listed player's starting price and position, and how the price was set."
+execute:
+  echo: false
+  warning: false
+  message: false
+toc: false
+---
+
+```{r setup}
+library(dplyr)
+library(htmltools)
+library(reactable)
+
+prices <- read.csv("../data/af_prices_2027.csv", stringsAsFactors = FALSE)
+magic <- read.csv("../data/af_magic_numbers.csv")
+start_2027 <- magic$magic_number[magic$season == 2027 & magic$round == 0]
+
+# The pricing rule in a few words: "10+ games: 2026 average" stays as it is; the
+# longer notes lose their working.
+short_rule <- function(note) {
+  note <- sub("^no AFL Fantasy average \\(draftee or unproven\\): draft-pick or basement price$",
+              "No average yet: draft-pick or basement price", note)
+  note <- sub("the higher of the 2025/2026 averages$", "his better 2025 or 2026 average", note)
+  note <- sub("^1 games:", "1 game:", note)
+  note <- sub("^missed 2026:", "Missed 2026:", note)
+  note <- sub("^two\\+ seasons out:", "Two or more seasons out:", note)
+  note
+}
+
+table_data <- prices |>
+  mutate(rule = short_rule(rule_note)) |>
+  select(player, badge, club_abbr, club_id, club_2027, position, price_2027, priced_at,
+         avg_2026, games_2026, change_from_2026, rule) |>
+  arrange(desc(price_2027))
+
+money <- function(value) paste0("$", formatC(value, format = "d", big.mark = ","))
+```
+
+AFL Fantasy set its 2027 prices at a starting magic number of **`r format(round(start_2027), big.mark = ",")`**: a player who played 10 or more games in 2026 is priced at his 2026 average, so his price is that average times `r format(round(start_2027), big.mark = ",")`.
+Players with fewer games, or none, are discounted by the rules in the last column.
+[How AFL Fantasy pricing works](../ownership/afl_fantasy_pricing.qmd) explains the magic number, and [Magic numbers](magic_numbers.qmd) shows how it falls through a season.
+
+```{r controls}
+clubs <- table_data |> distinct(club_id, club_2027) |> arrange(club_2027)
+
+div(
+  class = "bf-controls",
+  tags$input(type = "search", id = "price-search", placeholder = "Search players",
+             `aria-label` = "Search players", autocomplete = "off"),
+  div(
+    class = "bf-segmented", role = "group", `aria-label` = "Position", id = "position-toggle",
+    lapply(c("All", "DEF", "MID", "RUC", "FWD"), function(position) {
+      tags$button(type = "button", `data-position` = if (position == "All") "" else position,
+                  `aria-pressed` = if (position == "All") "true" else "false", position)
+    })
+  ),
+  tags$select(
+    id = "club-select", `aria-label` = "Club",
+    tags$option(value = "", "All clubs"),
+    lapply(seq_len(nrow(clubs)), function(i) tags$option(value = clubs$club_id[i], clubs$club_2027[i]))
+  ),
+  span(class = "bf-count", id = "price-count")
+)
+```
+
+```{r table}
+reactable(
+  table_data,
+  elementId = "prices-2027",
+  defaultSorted = list(price_2027 = "desc"),
+  defaultPageSize = 25,
+  showPageInfo = FALSE,
+  highlight = TRUE,
+  compact = TRUE,
+  # The page's own search box, toggles and club menu drive the table (the script below),
+  # so its built-in search box and filter row stay hidden.
+  class = "bf-driven",
+  searchable = TRUE,
+  searchMethod = JS("function(rows, columnIds, searchValue) {
+    var value = searchValue.toLowerCase();
+    return rows.filter(function(row) { return row.values.player.toLowerCase().indexOf(value) !== -1 })
+  }"),
+  columns = list(
+    player = colDef(
+      name = "Player", sticky = "left", minWidth = 250,
+      cell = function(value, index) {
+        span(class = "bf-player",
+             img(class = "bf-badge", src = paste0("../assets/badges/", table_data$badge[index], ".svg"),
+                 alt = "", loading = "lazy", width = 14, height = 20),
+             value)
+      }
+    ),
+    badge = colDef(show = FALSE),
+    club_abbr = colDef(
+      name = "Club", minWidth = 84, align = "center",
+      cell = function(value, index) {
+        img(class = "bf-logo", src = paste0("../assets/team-logos/", table_data$club_id[index], ".svg"),
+            alt = table_data$club_2027[index], title = table_data$club_2027[index],
+            loading = "lazy", width = 48, height = 16)
+      }
+    ),
+    club_id = colDef(show = FALSE, filterable = TRUE, filterMethod = JS("function(rows, columnId, filterValue) {
+      return rows.filter(function(row) { return row.values[columnId] === filterValue })
+    }")),
+    club_2027 = colDef(show = FALSE),
+    position = colDef(
+      name = "Pos", minWidth = 76, filterable = TRUE,
+      # A dual-position player shows under both of his positions.
+      filterMethod = JS("function(rows, columnId, filterValue) {
+        return rows.filter(function(row) { return row.values[columnId].split('/').indexOf(filterValue) !== -1 })
+      }")
+    ),
+    price_2027 = colDef(name = "Price", align = "right", minWidth = 120, defaultSortOrder = "desc",
+                        cell = function(value) money(value)),
+    priced_at = colDef(name = "Priced at", align = "right", minWidth = 100, defaultSortOrder = "desc",
+                       format = colFormat(digits = 1)),
+    avg_2026 = colDef(name = "2026 avg", align = "right", minWidth = 100, defaultSortOrder = "desc",
+                      format = colFormat(digits = 1), na = "-"),
+    games_2026 = colDef(name = "Games", align = "right", minWidth = 76, defaultSortOrder = "desc", na = "-"),
+    change_from_2026 = colDef(
+      name = "Change", align = "right", minWidth = 110, defaultSortOrder = "desc", na = "-",
+      cell = function(value) {
+        if (is.na(value)) return("-")
+        if (value == 0) return("$0")
+        paste0(if (value > 0) "+" else "-", money(abs(value)))
+      },
+      class = function(value) {
+        if (is.na(value) || value == 0) "bf-na" else if (value > 0) "bf-pos" else "bf-neg"
+      }
+    ),
+    rule = colDef(name = "How it was priced", minWidth = 220, sortable = FALSE, class = "bf-muted bf-note-cell")
+  )
+)
+```
+
+::: {.bf-table-note}
+Change is the 2027 price against the price the player finished 2026 on.
+A badge shows the player's 2026 jumper; a player at a new club, or not yet given a number, wears his 2027 club's jumper with no number.
+Prices are AFL Fantasy's official 2027 list.
+:::
+
+```{=html}
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  var tableId = "prices-2027";
+  var total = null;
+  var search = document.getElementById("price-search");
+  var club = document.getElementById("club-select");
+  var positions = document.querySelectorAll("#position-toggle button");
+  var count = document.getElementById("price-count");
+
+  function showCount(state) {
+    var shown = state.sortedData.length;
+    if (total === null) total = shown;
+    count.textContent = shown === total
+      ? total + " players"
+      : shown + " of " + total + " players";
+  }
+
+  Reactable.onStateChange(tableId, showCount);
+  showCount(Reactable.getState(tableId));
+
+  search.addEventListener("input", function () {
+    Reactable.setSearch(tableId, search.value || undefined);
+  });
+  club.addEventListener("change", function () {
+    Reactable.setFilter(tableId, "club_id", club.value || undefined);
+  });
+  positions.forEach(function (button) {
+    button.addEventListener("click", function () {
+      positions.forEach(function (b) { b.setAttribute("aria-pressed", String(b === button)); });
+      Reactable.setFilter(tableId, "position", button.dataset.position || undefined);
+    });
+  });
+});
+</script>
+```
