@@ -1,0 +1,208 @@
+---
+title: "Magic numbers"
+subtitle: "How the AFL Fantasy magic number falls through a season, every season since 2014."
+execute:
+  echo: false
+  warning: false
+  message: false
+toc: false
+---
+
+```{r setup}
+library(dplyr)
+library(htmltools)
+library(plotly)
+library(reactable)
+
+magic <- read.csv("../data/af_magic_numbers.csv")
+decay <- read.csv("../data/af_magic_decay.csv")
+start_2027 <- magic$magic_number[magic$season == 2027 & magic$round == 0]
+seasons <- magic |> filter(season <= 2026)
+first_season <- min(seasons$season)
+last_season <- max(seasons$season)
+fmt_int <- function(x) format(round(x), big.mark = ",")
+```
+
+The magic number turns a player's price into the score he is priced at: price divided by the magic number.
+It starts each season where AFL Fantasy sets it, then moves after every round so that the price rises and falls cancel out.
+Because coaches pick the players they expect to beat their price, the scores beat the prices on the whole, and the magic number drifts down.
+[How AFL Fantasy pricing works](../ownership/afl_fantasy_pricing.qmd) explains the mechanics.
+
+Each season below is scaled to start at 2027's starting magic number, **`r fmt_int(start_2027)`**, so the lines show only the fall, not the price scale of the year.
+
+```{r chart}
+# Seasons are ordered in time, so they take one grey ramp, older seasons lighter; the
+# three averages carry the colour. The page's script below swaps both for the dark theme.
+season_list <- sort(unique(seasons$season))
+grey_ramp <- colorRampPalette(c("#D4D4D8", "#8A8F98"))(length(season_list))
+averages <- list(
+  list(column = "all", name = paste0(first_season, " to ", last_season), colour = "#f2a600"),
+  list(column = "last_5", name = "Last 5 seasons", colour = "#257de0"),
+  list(column = "last_3", name = "Last 3 seasons", colour = "#D0181C")
+)
+
+chart <- plot_ly()
+for (i in seq_along(season_list)) {
+  one <- seasons |> filter(season == season_list[i])
+  chart <- chart |> add_trace(
+    data = one, x = ~round, y = ~share_of_start * start_2027, type = "scatter", mode = "lines",
+    name = as.character(season_list[i]), legendgroup = "seasons",
+    legendgrouptitle = if (i == 1) list(text = "Seasons") else NULL,
+    line = list(color = grey_ramp[i], width = 1.25),
+    customdata = ~share_of_start,
+    hovertemplate = paste0("<b>", season_list[i], "</b><br>Round %{x}<br>%{y:,.0f}, %{customdata:.1%} of its start<extra></extra>")
+  )
+}
+for (average in averages) {
+  chart <- chart |> add_trace(
+    x = decay$round, y = decay[[average$column]] * start_2027, type = "scatter", mode = "lines+markers",
+    name = average$name, legendgroup = "averages",
+    legendgrouptitle = if (average$column == "all") list(text = "Averages") else NULL,
+    line = list(color = average$colour, width = 2.5), marker = list(color = average$colour, size = 6),
+    customdata = decay[[average$column]],
+    hovertemplate = paste0("<b>Average, ", tolower(average$name), "</b><br>Round %{x}<br>%{y:,.0f}, %{customdata:.1%} of the start<extra></extra>")
+  )
+}
+
+axis_font <- list(family = "Inter, system-ui, sans-serif", size = 12, color = "#5E6370")
+chart <- chart |>
+  layout(
+    font = axis_font,
+    paper_bgcolor = "rgba(0,0,0,0)", plot_bgcolor = "rgba(0,0,0,0)",
+    margin = list(l = 72, r = 24, t = 24, b = 56),
+    xaxis = list(title = list(text = "Round", standoff = 8), dtick = 1, range = c(-0.3, 24.3),
+                 showgrid = FALSE, zeroline = FALSE, showline = TRUE, linecolor = "rgba(17,18,20,0.18)",
+                 ticks = "outside", tickcolor = "rgba(17,18,20,0.18)", fixedrange = TRUE),
+    yaxis = list(title = list(text = paste0("Magic number, scaled to start at ", fmt_int(start_2027)), standoff = 8),
+                 tickformat = ",.0f", gridcolor = "rgba(17,18,20,0.08)", zeroline = FALSE, fixedrange = TRUE),
+    legend = list(orientation = "v", x = 1.02, y = 1, font = list(size = 12),
+                  grouptitlefont = list(size = 12), tracegroupgap = 12),
+    hovermode = "closest",
+    hoverlabel = list(font = list(family = "Inter, system-ui, sans-serif", size = 13))
+  ) |>
+  config(displayModeBar = FALSE) |>
+  htmlwidgets::onRender("function(el) { window.bfThemeChart && window.bfThemeChart(el); }")
+chart$elementId <- "magic-chart"
+div(class = "bf-chart-themed", chart)
+```
+
+::: {.bf-table-note}
+Hover over a line to see its season, and double-click a season in the legend to show it on its own.
+Round 0 is the starting number: the Opening Round's prices move together with Round 1's, so they count as Round 1.
+2020's quarters were 16 minutes, so its scores, and the 2021 prices set from them, are scaled up by a quarter to match a full game.
+An average is drawn for a round only when at least half of its seasons reached that round.
+:::
+
+## Season by season
+
+How much of its starting number each season kept after Rounds 1, 6 and 12, and at its end.
+
+```{r table}
+share_at <- function(season_rows, at) {
+  row <- season_rows[season_rows$round == at, ]
+  if (nrow(row) == 0) NA_real_ else row$share_of_start
+}
+season_table <- bind_rows(lapply(season_list, function(year) {
+  one <- seasons[seasons$season == year, ]
+  last <- one[which.max(one$round), ]
+  data.frame(season = year, start = one$magic_number[one$round == 0], r1 = share_at(one, 1),
+             r6 = share_at(one, 6), r12 = share_at(one, 12), rounds = last$round, end = last$share_of_start)
+})) |>
+  bind_rows(data.frame(season = 2027, start = start_2027, r1 = NA, r6 = NA, r12 = NA, rounds = NA, end = NA)) |>
+  arrange(desc(season))
+
+share_col <- function(name) colDef(name = name, align = "right", minWidth = 100, na = "-",
+                                   format = colFormat(percent = TRUE, digits = 1))
+reactable(
+  season_table,
+  pagination = FALSE,
+  sortable = FALSE,
+  compact = TRUE,
+  columns = list(
+    season = colDef(name = "Season", minWidth = 80, align = "left"),
+    start = colDef(name = "Starting number", align = "right", minWidth = 140,
+                   cell = function(value) fmt_int(value)),
+    r1 = share_col("After R1"),
+    r6 = share_col("After R6"),
+    r12 = share_col("After R12"),
+    rounds = colDef(name = "Rounds", align = "right", minWidth = 80, na = "-"),
+    end = share_col("At the end")
+  )
+)
+```
+
+```{=html}
+<script>
+// Plotly draws in fixed colours, so this repaints the chart for the theme the page is in,
+// and again whenever the reader switches it.
+window.bfThemeChart = function (el) {
+  var light = {
+    text: "#5E6370", rule: "rgba(17,18,20,0.18)", grid: "rgba(17,18,20,0.08)",
+    seasons: ["#D4D4D8", "#8A8F98"], averages: ["#f2a600", "#257de0", "#D0181C"],
+    hover: { bgcolor: "#FFFFFF", bordercolor: "rgba(17,18,20,0.18)", font: { color: "#111214" } }
+  };
+  var dark = {
+    text: "#A3A3AD", rule: "rgba(237,237,239,0.17)", grid: "rgba(237,237,239,0.08)",
+    seasons: ["#34343A", "#7A7A84"], averages: ["#d28e05", "#338ced", "#EB2427"],
+    hover: { bgcolor: "#141416", bordercolor: "rgba(237,237,239,0.17)", font: { color: "#EDEDEF" } }
+  };
+  function mix(a, b, t) {
+    var pa = parseInt(a.slice(1), 16), pb = parseInt(b.slice(1), 16);
+    var c = [16, 8, 0].map(function (s) {
+      var x = (pa >> s) & 255, y = (pb >> s) & 255;
+      return Math.round(x + (y - x) * t);
+    });
+    return "rgb(" + c.join(",") + ")";
+  }
+  function paint() {
+    var p = document.body.classList.contains("quarto-dark") ? dark : light;
+    var traces = el.data;
+    var seasonCount = traces.filter(function (t) { return t.legendgroup === "seasons"; }).length;
+    var colours = traces.map(function (t, i) {
+      if (t.legendgroup === "seasons") return mix(p.seasons[0], p.seasons[1], seasonCount > 1 ? i / (seasonCount - 1) : 1);
+      return p.averages[i - seasonCount];
+    });
+    Plotly.restyle(el, { "line.color": colours, "marker.color": colours });
+    Plotly.relayout(el, {
+      "font.color": p.text,
+      "xaxis.linecolor": p.rule, "xaxis.tickcolor": p.rule, "yaxis.gridcolor": p.grid,
+      "hoverlabel.bgcolor": p.hover.bgcolor, "hoverlabel.bordercolor": p.hover.bordercolor,
+      "hoverlabel.font.color": p.hover.font.color
+    });
+  }
+  // On a phone the legend moves under the plot, the chart grows to hold it, and the
+  // round axis labels every fourth round so its labels don't run together.
+  var narrowWas = null;
+  function fit(force) {
+    var narrow = el.clientWidth < 640;
+    if (narrow === narrowWas && !force) return;
+    narrowWas = narrow;
+    var height = narrow ? 760 : 480;
+    var left = narrow ? 64 : 72, right = narrow ? 12 : 24;
+    el.style.height = height + "px";
+    Plotly.relayout(el, {
+      height: height,
+      "margin.l": left, "margin.r": right,
+      "xaxis.dtick": narrow ? 4 : 1,
+      "legend.orientation": narrow ? "h" : "v",
+      // Under the plot, the legend lines up with the card's left edge, not the plot's.
+      "legend.x": narrow ? -(left - 12) / (el.clientWidth - left - right) : 1.02,
+      "legend.xanchor": "left",
+      "legend.y": narrow ? -0.1 : 1, "legend.yanchor": "top"
+    });
+  }
+  paint();
+  fit(true);
+  new MutationObserver(paint).observe(document.body, { attributes: true, attributeFilter: ["class"] });
+  window.addEventListener("resize", function () { fit(false); });
+  // Plotly keeps each label's measured width, keyed by its text and style, so a legend
+  // drawn before Inter loads keeps the fallback font's narrower widths and clips its
+  // longest names. Once Inter is in, naming the font a second way measures them afresh.
+  if (document.fonts) {
+    document.fonts.load("12px Inter").then(function () {
+      Plotly.relayout(el, { "font.family": "Inter, sans-serif" });
+    });
+  }
+};
+</script>
+```
