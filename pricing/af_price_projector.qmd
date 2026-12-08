@@ -119,7 +119,7 @@ fmt_int <- function(x) format(round(x), big.mark = ",")
 
 ```{r inject-js-data}
 #| output: asis
-cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TRUE, null = "null", na = "null")), ";\n</script>\n")
+cat("<script>\nconst PROJECTOR = ", as.character(toJSON(js_data, auto_unbox = TRUE, null = "null", na = "null", digits = NA)), ";\n</script>\n")
 ```
 
 ```{=html}
@@ -494,7 +494,7 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
     const wts = Array.isArray(params.weights) ? params.weights : [params.weights];
     const priceChangeRaw = magicNumber * params.price_change_factor * (weightedMean(sc, wts) - price / magicNumber);
     const unrounded = Math.max(price + priceChangeRaw, BASEMENT);
-    const newPrice = exact ? unrounded : Math.round(unrounded / 1000) * 1000;
+    const newPrice = exact ? unrounded : Math.round(Math.round(unrounded * 100) / 100000) * 1000;
     return { priceChange: newPrice - price, newPrice: newPrice };
   }
   // A player's price through the rounds under a path of magic numbers (path[r] for round r),
@@ -646,19 +646,27 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
       const label = any ? "any" : number(as) + (total === floor ? " or lower" : "");
       return { path: path, total: total, as: as, label: label };
     });
-    const ends = needed === null ? target : f(needed);
-    return { p: p, score: score, target: target, f: f, floor: floor, any: any, needed: needed, orLower: orLower, ends: ends, runs: runs };
+    // A target under a floor that is no fall: every magic number gets him there or better.
+    const every = floor >= 0 && target < floor;
+    const answer = every || (any && needed !== null) ? "any"
+      : needed === null ? null : number(needed) + (orLower ? " or lower" : "");
+    const ends = every ? floor : needed === null ? target : f(needed);
+    return { p: p, score: score, target: target, f: f, floor: floor, any: any, every: every, needed: needed, orLower: orLower,
+             answer: answer, ends: ends, runs: runs };
   }
 
   function drawSeek() {
     const s = seek(), p = s.p;
-    const needed = s.needed === null ? null : s.any ? "any" : number(s.needed) + (s.orLower ? " or lower" : "");
-    document.getElementById("pj-needed").textContent = needed === null ? "None" : needed;
+    document.getElementById("pj-needed").textContent = s.answer === null ? "None" : s.answer;
     const finishes = total => total === 0 ? "holds his price" : `is ${money(total)} ${total > 0 ? "up" : "down"}`;
 
     let words;
     if (s.any) {
       words = `Scoring ${s.score} a round, ${p.name} ${finishes(s.floor)} by Round ${ROUNDS}, whatever the magic number.`;
+    } else if (s.every) {
+      const least = s.floor === 0 ? "at least holds his price" : `is at least ${money(s.floor)} up`;
+      words = `Scoring ${s.score} a round, ${p.name} ${least} by Round ${ROUNDS}, whatever the magic number, ` +
+              "so every path gets him there or better.";
     } else if (s.needed === null) {
       // Out of reach above: a rise he can't make, or a fall too small for that score.
       const short = s.target > 0 ? "can't rise that far" : s.target === 0 ? "can't hold his price" : `falls more than ${money(s.target)}`;
@@ -672,7 +680,7 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
       const clear = reach.every(run => run.as > s.needed);
       const named = runs => listWords(runs.map(run => run.path.key === "estimate" ? "the BIT estimate" : run.path.name));
       words = `Scoring ${s.score} a round, ${p.name} ${finishes(s.ends)} by Round ${ROUNDS} with the magic number at ` +
-              `${needed} through Rounds 1 to ${ROUNDS}. `;
+              `${s.answer} through Rounds 1 to ${ROUNDS}. `;
       if (s.orLower) {
         words += "He can't finish any lower than that, so every path gets him there or better.";
       } else if (!miss.length) {
@@ -694,7 +702,7 @@ Projections only, from AFL Fantasy's pricing formula: after each round a player'
 
     // Against the five paths.
     const head = "<thead><tr><th>Path</th><th>Magic number</th><th>Against needed</th><th>By R" + ROUNDS + "</th></tr></thead>";
-    let rows = `<tr class="pj-needed"><td>Needed</td><td>${needed === null ? "-" : needed}</td><td></td>` +
+    let rows = `<tr class="pj-needed"><td>Needed</td><td>${s.answer === null ? "-" : s.answer}</td><td></td>` +
                `<td class="${changeClass(s.ends)}">${signed(s.ends)}</td></tr>`;
     rows += s.runs.map(run => {
       const gap = s.needed === null || s.any ? "" : signedNumber(run.as - s.needed);
