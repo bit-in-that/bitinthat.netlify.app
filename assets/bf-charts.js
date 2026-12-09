@@ -22,6 +22,7 @@
       probe.style.display = "none";
       document.body.appendChild(probe);
     }
+    probe.style.color = "";
     probe.style.color = "var(" + name + ")";
     return getComputedStyle(probe).color;
   }
@@ -56,13 +57,16 @@
       Plotly.restyle(el, { "line.color": lines, "marker.color": markers, "marker.line.color": markers, fillcolor: fills }, indices);
     }
     var rule = colour("--bf-hairline-strong");
+    var grid = colour("--bf-hairline");
+    var fg = colour("--bf-fg");
     Plotly.relayout(el, {
       "font.family": family(),
       "font.color": colour("--bf-muted-fg"),
-      "xaxis.linecolor": rule, "xaxis.tickcolor": rule,
-      "yaxis.gridcolor": colour("--bf-hairline"), "yaxis.zerolinecolor": rule,
+      "title.font.color": fg,
+      "xaxis.linecolor": rule, "xaxis.tickcolor": rule, "xaxis.gridcolor": grid,
+      "yaxis.gridcolor": grid, "yaxis.zerolinecolor": rule,
       "hoverlabel.bgcolor": colour("--bf-pane"), "hoverlabel.bordercolor": rule,
-      "hoverlabel.font.color": colour("--bf-fg")
+      "hoverlabel.font.color": fg
     });
   }
 
