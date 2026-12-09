@@ -67,6 +67,7 @@ include-in-header:
 ```{r setup}
 library(htmltools)
 library(plotly)
+source("../modules/badges.R")
 
 # The article's figures and tables, as published on 17/02/2026: see
 # data/afl_fantasy_pricing/README.md for where each came from.
@@ -87,7 +88,7 @@ players <- article_data("players")
 badge <- function(name, season) {
   key <- players$badge[match(paste(name, season), paste(players$player, players$season))]
   stopifnot(!anyNA(key))
-  sprintf('<img class="bf-badge" src="../assets/badges/%s.svg" alt="" width="20" height="28">', key)
+  badge_html(key)
 }
 with_badge <- function(name, season) sprintf('<span class="bf-player">%s%s</span>', badge(name, season), htmlEscape(name))
 
@@ -193,6 +194,8 @@ season_chart <- function(data, value, y_title, y_format, left, phone_height) {
       left, phone_height)) |>
     (\(widget) div(class = "bf-chart-themed", widget))()
 }
+
+badge_defs()
 ```
 
 ::: {.article-meta}

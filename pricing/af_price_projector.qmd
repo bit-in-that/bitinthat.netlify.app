@@ -21,6 +21,7 @@ library(htmltools)
 library(jsonlite)
 library(plotly)
 library(purrr)
+source("../modules/badges.R")
 
 SEASON <- 2027
 ROUNDS <- 5L
@@ -333,7 +334,7 @@ money <- function(value) paste0("$", formatC(value, format = "d", big.mark = ","
 # A player as the pick-list shows him: his badge, his name and the score he makes each round.
 face <- function(p) {
   span(class = "pj-pick-face",
-       img(class = "bf-badge", src = paste0("../assets/badges/", p$badge, ".svg"), alt = "", width = 20, height = 28),
+       badge_tag(p$badge),
        span(p$name, span(class = "pj-pick-score", paste0("(", p$score, ")"))))
 }
 icon <- function(class, path) {
@@ -368,7 +369,7 @@ pick <- div(
 # A raw HTML block, so Pandoc passes it through untouched. (The fence is built, not written:
 # a line of three backticks would end this chunk.)
 fence <- strrep("\x60", 3)
-cat(fence, "{=html}\n", as.character(pick), "\n", fence, "\n", sep = "")
+cat(fence, "{=html}\n", as.character(badge_defs()), "\n", as.character(pick), "\n", fence, "\n", sep = "")
 ```
 
 ```{=html}

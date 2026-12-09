@@ -12,6 +12,7 @@ toc: false
 library(dplyr)
 library(htmltools)
 library(reactable)
+source("../modules/badges.R")
 
 prices <- read.csv("../data/af_prices_2027.csv", stringsAsFactors = FALSE)
 magic <- read.csv("../data/af_magic_numbers.csv")
@@ -75,6 +76,7 @@ range_row <- function(field) {
 groups <- unique(vapply(filter_fields, `[[`, "", "group"))
 
 tagList(
+  badge_defs(),
   div(
     class = "bf-controls",
     tags$input(type = "search", id = "price-search", placeholder = "Search players",
@@ -147,12 +149,10 @@ reactable(
   defaultColDef = colDef(vAlign = "center"),
   columns = list(
     player = colDef(
-      name = "Player", sticky = "left", minWidth = 236,
+      name = "Player", sticky = "left", minWidth = 236, html = TRUE,
       cell = function(value, index) {
-        span(class = "bf-player",
-             img(class = "bf-badge", src = paste0("../assets/badges/", table_data$badge[index], ".svg"),
-                 alt = "", loading = "lazy", width = 20, height = 28),
-             value)
+        sprintf('<span class="bf-player">%s%s</span>',
+                badge_html(table_data$badge[index], lazy = TRUE), htmlEscape(value))
       }
     ),
     badge = colDef(show = FALSE),
@@ -331,8 +331,9 @@ document.addEventListener("DOMContentLoaded", function () {
       }
       field.wrong.textContent = problem;
       field.wrong.hidden = !problem;
+      var inverted = min !== null && max !== null && min > max;
       [field.min, field.max].forEach(function (box) {
-        var bad = problem && (box === field.min ? (isNaN(min) || problem.indexOf("more than") !== -1) : isNaN(max));
+        var bad = problem && (inverted || (box === field.min ? isNaN(min) : isNaN(max)));
         if (bad) box.setAttribute("aria-invalid", "true"); else box.removeAttribute("aria-invalid");
       });
       if (problem) wrong = true;

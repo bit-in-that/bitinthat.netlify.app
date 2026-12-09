@@ -319,7 +319,10 @@ body .Reactable .bf-note-cell .rt-td-inner, .bf-table .bf-note-cell { font-size:
 // own proportions (a badge 658 x 921, a logo 1348 x 450) so a row never shifts as they load.
 // Flex boxes, not inline ones, so no text strut stretches a 20px row.
 .bf-player { display: flex; align-items: center; gap: 8px; }
-.bf-badge { height: 20px; width: auto; aspect-ratio: 658 / 921; flex: none; }
+.bf-badge { position: relative; display: inline-block; height: 20px; width: auto; aspect-ratio: 658 / 921; flex: none; }
+.bf-badge img, .bf-badge svg { display: block; width: 100%; height: 100%; }
+.bf-badge svg { position: absolute; inset: 0; pointer-events: none; }
+.bf-badge-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .bf-logo { height: 16px; width: auto; aspect-ratio: 1348 / 450; flex: none; vertical-align: -3px; }
 .bf-club { display: inline-flex; align-items: center; gap: 6px; }
 .rt-td-inner > .bf-logo, td > .bf-logo { display: block; margin: 2px auto; }
