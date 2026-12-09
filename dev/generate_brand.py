@@ -1,6 +1,6 @@
 """The BIT Fantasy mark: the BIT molecule and the words BIT FANTASY, in red.
 
-It is made the way the BIT site's own mark is (C:/Users/micha/BIT/design/export/generate_brand.py):
+It is made the way the BIT site's own mark is (BIT/design/export/generate_brand.py):
 from the masters in the BIT repo, never typed by hand.
 
     BIT/web/public/brand/bit-molecule.svg        the molecule
@@ -32,6 +32,7 @@ import argparse
 import math
 import os
 import xml.etree.ElementTree as ET
+from pathlib import Path
 
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.svgPathPen import SVGPathPen
@@ -103,9 +104,14 @@ def write_png(svg_text: str, out: str, size: int, background: str | None = None)
         f.write(bytes(data))
 
 
+def default_bit_repo() -> str:
+    env = os.environ.get("BIT_REPO_DIR")
+    return env if env else str(Path(__file__).resolve().parent.parent.parent / "BIT")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--bit", default="C:/Users/micha/BIT", help="the BIT repo (read only)")
+    parser.add_argument("--bit", default=default_bit_repo(), help="the BIT repo (read only)")
     parser.add_argument("--out", default="assets/brand", help="where to write")
     args = parser.parse_args()
 

@@ -5,8 +5,8 @@ Run from the site's root, after dev/fetch_fixture.R:
     python dev/prepare_data.py
 
 Reads (never writes):
-    C:/Users/micha/bit-data                       AFL Fantasy prices and magic numbers
-    C:/Users/micha/BIT/web                        the jumper badges and club logos
+    ../bit-data (or BIT_DATA_DIR / --bit-data)    AFL Fantasy prices and magic numbers
+    ../BIT/web (or BIT_REPO_DIR / --bit)          the club jumper shields and club logos
 
 Writes:
     data/af_prices_2027.csv       every listed player's 2027 price and discount, his 2026 and 2025
@@ -17,7 +17,8 @@ Writes:
     data/afl_fantasy_pricing/players.csv
                                   the badge column: each player the article names, in the season
                                   it names him in (the rest of the file is written by hand)
-    assets/badges/*.svg           the jumper badges the 2027 list and the article use
+    assets/badges/*.svg           the 18 clubs' blank jumper shields (deduplicated; modules/badges.R
+                                  draws each player's number on top from shared digit glyphs)
     assets/team-logos/*.svg       the 18 clubs' bar logos
 
 The pages read only these files, so the site renders on any machine with the repo.
@@ -27,11 +28,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 from pathlib import Path
 
 import pandas as pd
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SHADOW_PATH_RE = re.compile(
+    r'<path d="([^"]+)" style="([^"]+)" transform="matrix\(1\.33333 0 0 -1\.33333 ([0-9.-]+) ([0-9.-]+)\)"/>'
+)
 
 # Champion Data's id for each club, by the club names the price list uses.
 CLUB_IDS = {
@@ -170,10 +177,35 @@ def badge_for(row: pd.Series, badge_map: dict[str, str]) -> str:
     return f"{club}_blank"
 
 
+def deduplicate_badge_svg(svg_text: str) -> str:
+    """Collapse the repeated 1px-offset shield shadow paths into one <defs> path plus <use>."""
+    text = svg_text.rstrip()
+    matches = list(SHADOW_PATH_RE.finditer(text))
+    if not matches:
+        return text + "\n"
+    shadow_d, shadow_style = matches[0].group(1), matches[0].group(2)
+    shadow = [m for m in matches if m.group(1) == shadow_d and m.group(2) == shadow_style]
+    if len(shadow) < 2:
+        return text + "\n"
+    defs = f'<defs><path id="s" d="{shadow_d}" style="{shadow_style}" transform="scale(1.33333 -1.33333)"/></defs>'
+    uses = "".join(f'<use href="#s" x="{m.group(3)}" y="{m.group(4)}"/>' for m in shadow)
+    return text[:shadow[0].start()] + defs + uses + text[shadow[-1].end():] + "\n"
+
+
+def default_bit_data() -> Path:
+    env = os.environ.get("BIT_DATA_DIR")
+    return Path(env) if env else REPO_ROOT.parent / "bit-data"
+
+
+def default_bit_web() -> Path:
+    env = os.environ.get("BIT_REPO_DIR")
+    return (Path(env) / "web") if env else REPO_ROOT.parent / "BIT" / "web"
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument("--bit-data", default="C:/Users/micha/bit-data", type=Path)
-    parser.add_argument("--bit", default="C:/Users/micha/BIT/web", type=Path)
+    parser.add_argument("--bit-data", default=default_bit_data(), type=Path)
+    parser.add_argument("--bit", default=default_bit_web(), type=Path)
     args = parser.parse_args()
 
     Path("data").mkdir(exist_ok=True)
@@ -204,13 +236,13 @@ def main() -> None:
     badges_dir, logos_dir = Path("assets/badges"), Path("assets/team-logos")
     shutil.rmtree(badges_dir, ignore_errors=True)
     badges_dir.mkdir(parents=True)
-    badges = sorted(set(prices["badge"]) | set(article["badge"]))
-    for key in badges:
-        shutil.copy(args.bit / f"public/jumper-badges/{key}.svg", badges_dir / f"{key}.svg")
     logos_dir.mkdir(parents=True, exist_ok=True)
-    for club in sorted(set(CLUB_IDS.values())):
+    clubs = sorted(set(CLUB_IDS.values()))
+    for club in clubs:
+        raw = (args.bit / f"public/jumper-badges/{club}_blank.svg").read_text(encoding="utf-8")
+        (badges_dir / f"{club}.svg").write_text(deduplicate_badge_svg(raw), encoding="utf-8", newline="\n")
         shutil.copy(args.bit / f"public/team-logos/{club}.svg", logos_dir / f"{club}.svg")
-    print(f"copied {len(badges)} badges and 18 club logos")
+    print(f"wrote {len(clubs)} club shield badges and {len(clubs)} club logos")
 
 
 if __name__ == "__main__":
