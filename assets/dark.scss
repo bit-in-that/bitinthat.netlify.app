@@ -43,6 +43,17 @@ body.quarto-dark {
   --bf-chart-old: #34343A;
   --bf-chart-recent: #7A7A84;
   --bf-chart-band: rgb(122 122 132 / 22%);
+  // The lines of a chart of several players, in order (assets/bf-ticker.js).
+  --bf-series-1: #338CED;
+  --bf-series-2: #E76624;
+  --bf-series-3: #00A888;
+  --bf-series-4: #D28E05;
+  --bf-series-5: #E24D8B;
+  --bf-series-6: #0AAC23;
+  --bf-series-7: #9887EF;
+  --bf-series-8: #EB6263;
+  --bf-series-9: #7A7A84;
+  --bf-series-10: #EDEDEF;
 }
 
 .sourceCode, .bi-github, .darkModeOnly { display: block !important; }

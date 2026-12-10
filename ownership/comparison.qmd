@@ -5,17 +5,16 @@ execute:
   warning: false
 include-in-header:
   - text: |
-      <script src="../assets/bf-charts.js"></script>
+      <script src="../assets/bf-ticker.js"></script>
 ---
 
 ```{r}
 
 library(arrow)
 source("../modules/data_automation.R")
-source("../modules/charts.R")
+source("../modules/badges.R")
+source("../modules/ticker.R")
 library(dplyr)
-library(ggplot2)
-library(plotly)
 library(htmltools)
 library(purrr)
 library(reactable)
@@ -101,42 +100,8 @@ div(
 )
 ```
 
-## Plot
-
 ```{r}
-# Create initial plot with top 5 players by current ownership
-top_5_initial <- player_selections_plot |>
-  group_by(id) |>
-  filter(snapshot_date == max(snapshot_date)) |>
-  ungroup() |>
-  arrange(desc(ownership_adjusted)) |>
-  slice(1:5) |>
-  pull(id)
-
-gg_comparison <- player_selections_plot |>
-  filter(id %in% top_5_initial) |>
-  ggplot(aes(x = snapshot_date, y = ownership_adjusted, colour = full_name, group = full_name)) +
-  geom_line(linewidth = 1) +
-  geom_point(size = 2) +
-  xlab("Snapshot Date (End of Day)") +
-  ylab("Owned by % (Adjusted)") +
-  labs(title = "Top 5 Players by Adjusted Ownership") +
-  scale_colour_discrete(name = "Player") +
-  theme_minimal() +
-  theme(
-    legend.position = "right"
-  )
-
-p_comparison <- ggplotly(gg_comparison)
-
-# Clean up legend labels
-for(index in seq_along(p_comparison$x$data)) {
-  original_name <- p_comparison$x$data[[index]]$name
-  p_comparison$x$data[[index]]$name <- str_remove_all(original_name, "^\\(|,\\d+\\)$")
-}
-
-themed_ggplotly(p_comparison, "plotly_comparison",
-                "bfChart.sideLegend({ left: 64, height: 480, phoneHeight: 620, phoneLegendY: -0.25 })")
+comparison_ticker("af")
 ```
 
 
@@ -193,6 +158,7 @@ tags$script(HTML(paste0(
 This page shows the **Top <span id="topn-explainer">5</span> players** by adjusted ownership percentage that match your selected filters.
 
 You can filter by:
+
 - **Position**: Select one or more positions (DEF, MID, RUC, FWD). Players with dual positions (DPP) will appear if either position is selected.
 - **Price Range**: Set minimum and maximum price thresholds.
 
@@ -434,97 +400,16 @@ function updateComparisonPlot(playerIds) {
   if (!playerIds || playerIds.length === 0) {
     return;
   }
-  
-  // Fetch data for all selected players
-  const fetchPromises = playerIds.map(playerId => 
-    fetch("json_data/af_adjusted_plot_data/" + playerId + ".json")
-      .then(response => response.json())
-  );
-  
-  Promise.all(fetchPromises).then(dataArray => {
-    const traces = [];
-    
-    dataArray.forEach((data, index) => {
-      const playerId = playerIds[index];
-      const playerName = data.label[0].split('||')[0].trim();
-      
-      // Convert numeric dates to actual dates
-      // Excel/R date origin is 1899-12-30, so we need to convert
-      const convertToDate = (numericDate) => {
-        const unixEpoch = new Date(1970, 0, 1); // January 1, 1970
-        const millisPerDay = 24 * 60 * 60 * 1000;
-        return new Date(unixEpoch.getTime() + numericDate * millisPerDay);
-      };
-      
-      const dates = data.snapshot_x.map(convertToDate);
-      
-      // Create custom hover text
-      const hoverText = dates.map((date, i) => {
-        const dateStr = date.toLocaleDateString('en-AU', { 
-          year: 'numeric', 
-          month: 'short', 
-          day: 'numeric' 
-        });
-        return `${playerName}<br>Date: ${dateStr}<br>Adjusted Ownership: ${data.snapshot_y[i].toFixed(2)}%`;
-      });
-      
-      // Add line trace for this player
-      traces.push({
-        x: dates,
-        y: data.snapshot_y,
-        mode: 'lines+markers',
-        name: playerName,
-        type: 'scatter',
-        line: { width: 3 },
-        marker: { size: 6 },
-        text: hoverText,
-        hovertemplate: '%{text}<extra></extra>'
-      });
-    });
-    
-    // The filters go on a second line, so the title fits a phone.
-    let title = `Top ${currentFilters.numPlayers} Players by Adjusted Ownership`;
-    const filters = [];
 
-    if (!currentFilters.positions.includes('all')) {
-      filters.push(`(${currentFilters.positions.join(', ')})`);
-    }
-
-    if (currentFilters.priceRange !== 'all') {
-      const priceStr = currentFilters.priceRange.replace('-', 'K - ');
-      filters.push(`(${priceStr}K)`);
-    }
-
-    if (filters.length) {
-      title += `<br><span style="font-size: 13px">${filters.join(' ')}</span>`;
-    }
-
-    // Start from the chart's own layout, which holds the theme's colours and the fit for its width.
-    const chart = document.getElementById('plotly_comparison');
-    const layout = {
-      ...chart.layout,
-      title: { ...chart.layout.title, text: title },
-      xaxis: { ...chart.layout.xaxis, type: 'date', tickmode: 'auto', autorange: true },
-      yaxis: { ...chart.layout.yaxis, tickmode: 'auto', range: [0, 100], autorange: false },
-      hovermode: 'closest',
-      showlegend: true,
-      legend: {
-        ...chart.layout.legend,
-        title: { ...chart.layout.legend.title, text: 'Legend' },
-        font: { ...chart.layout.legend.font, size: 10 }
-      }
-    };
-
-    const config = {
-      displayModeBar: true,
-      displaylogo: false
-    };
-    
-    Plotly.react(chart, traces, layout, config);
-    
-  }).catch(error => {
-    console.error('Error fetching comparison data:', error);
-  });
+  const filters = [];
+  if (!currentFilters.positions.includes('all')) {
+    filters.push(currentFilters.positions.join(', '));
+  }
+  if (currentFilters.priceRange !== 'all') {
+    const [min, max] = currentFilters.priceRange.split('-');
+    filters.push(`$${min}K to $${max}K`);
+  }
+  ownershipChart.show(playerIds, `Top ${currentFilters.numPlayers} players`, filters.join(', '));
 }
 
 // Update the Top 5 table

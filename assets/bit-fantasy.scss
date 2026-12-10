@@ -472,6 +472,181 @@ html.bf-pane-open { overflow: hidden; }
   .bf-chart-themed .modebar { display: none; }
 }
 
+// ---- Ownership charts ----------------------------------------------------------------------
+// Drawn like a share price by assets/bf-ticker.js: the number now and how far it has moved,
+// the ranges, the line with its bars of change, and a block of figures.
+
+.bf-ticker {
+  margin: 16px 0;
+  padding: 20px 24px 24px;
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  scroll-margin-top: 72px;
+  container: bf-ticker / inline-size;
+}
+.bf-ticker .is-up { color: var(--bf-pos); }
+.bf-ticker .is-down { color: var(--bf-neg); }
+.bf-ticker .is-flat { color: var(--bf-muted-fg); }
+.bf-ticker-failed { margin: 0; color: var(--bf-muted-fg); }
+
+.bf-ticker-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bf-hairline-strong);
+}
+.bf-ticker-name { display: flex; align-items: center; gap: 12px; min-height: 40px; min-width: 0; }
+.bf-ticker-name .bf-badge { height: 40px; }
+.bf-ticker-title, .bf-ticker-sub { display: inline-block; }
+.bf-ticker-title { margin-right: 10px; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.bf-ticker-sub { font-size: 16px; color: var(--bf-muted-fg); }
+
+.bf-ticker-search { position: relative; width: 240px; }
+.bf-ticker-search input[type="search"] { width: 100%; }
+.bf-ticker-search ul {
+  position: absolute;
+  z-index: 70;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 300px;
+  max-width: calc(100vw - 64px);
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--bf-pane);
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 25%);
+}
+.bf-ticker-search li { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+.bf-ticker-search li .bf-badge { height: 24px; }
+.bf-ticker-search li[aria-selected="true"], .bf-ticker-search li[data-i]:hover { background: var(--bf-hover); }
+.bf-ticker-search .bf-ticker-none { color: var(--bf-muted-fg); cursor: default; }
+.bf-ticker-found { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bf-ticker-found-note { color: var(--bf-muted-fg); }
+
+.bf-ticker-quote { padding: 14px 0 16px; border-bottom: 1px solid var(--bf-hairline); }
+.bf-ticker-figures { display: flex; align-items: baseline; gap: 12px; }
+.bf-ticker-quote .bf-ticker-figures { min-height: 38px; }
+.bf-ticker-value { font-size: 30px; font-weight: 700; line-height: 38px; letter-spacing: -0.01em; }
+.bf-ticker-change { font-size: 20px; font-weight: 600; }
+.bf-ticker-when { min-height: 24px; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--bf-muted-fg); }
+.bf-ticker-status { min-height: 20px; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--bf-muted-fg); }
+.bf-ticker-live { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--bf-red); }
+
+.bf-ticker-controls { padding: 16px 0 12px; }
+
+// As tall as the plot will be, so the page doesn't move when it draws.
+.bf-ticker-plot { min-height: 330px; cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.bf-ticker-one .bf-ticker-plot { min-height: 392px; }
+.bf-ticker-plot svg { display: block; overflow: visible; }
+.bf-ticker-plot text { fill: var(--bf-fg); font-size: 14px; font-weight: 600; }
+.bf-ticker-plot .bf-ticker-strip { fill: var(--bf-muted-fg); font-size: 12px; font-weight: 500; }
+.bf-ticker-rule { stroke: var(--bf-hairline); }
+.bf-ticker-axis { stroke: var(--bf-hairline-strong); }
+.bf-ticker-line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.bf-ticker-plot stop { stop-color: currentColor; }
+.bf-ticker-start { stroke: currentColor; stroke-dasharray: 2 5; opacity: 0.5; }
+.bf-ticker-end circle { fill: currentColor; }
+.bf-ticker-pulse { visibility: hidden; transform-box: fill-box; transform-origin: center; }
+.is-live .bf-ticker-pulse { visibility: visible; animation: bf-ticker-pulse 2s ease-out infinite; }
+.is-live.is-faded .bf-ticker-pulse { visibility: hidden; }
+.bf-ticker-plot .is-faded { opacity: 0.18; }
+.bf-ticker-plot rect { fill: currentColor; }
+.bf-ticker-cross { stroke: var(--bf-muted-fg); }
+.bf-ticker-mark circle { fill: currentColor; stroke: var(--bf-bg); stroke-width: 2; }
+@keyframes bf-ticker-pulse { from { opacity: 0.6; } to { opacity: 0; transform: scale(4); } }
+
+.bf-ticker-stats {
+  display: grid;
+  grid-template: repeat(3, auto) / repeat(3, 1fr);
+  grid-auto-flow: column;
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--bf-hairline);
+}
+.bf-ticker-stats div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 24px; border-left: 1px solid var(--bf-hairline-strong); }
+.bf-ticker-stats div:nth-child(-n+3) { padding-left: 0; border-left: 0; }
+.bf-ticker-stats div:nth-child(n+7) { padding-right: 0; }
+.bf-ticker-stats dt { font-weight: 500; color: var(--bf-muted-fg); white-space: nowrap; }
+.bf-ticker-stats dd { margin: 0; font-weight: 600; }
+
+main .bf-ticker-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0 44px;
+  max-width: none;
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--bf-hairline);
+  list-style: none;
+}
+.bf-ticker-keys button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  // The hover shade reaches past the words, which line up with the rest of the card.
+  width: calc(100% + 20px);
+  height: 40px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--bf-fg);
+  font-size: 16px;
+  text-align: left;
+}
+.bf-ticker-keys button:hover { background: var(--bf-hover); }
+.bf-ticker-keys button[aria-pressed="true"] { background: var(--bf-pressed); }
+.bf-ticker-keys .bf-badge { height: 26px; }
+.bf-ticker-swatch { flex: none; width: 14px; height: 4px; border-radius: 2px; background: var(--key); }
+.bf-ticker-keys .bf-ticker-figures { gap: 10px; }
+.bf-ticker-keys .bf-ticker-value { font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: 0; }
+.bf-ticker-keys .bf-ticker-change { min-width: 56px; font-size: 14px; font-weight: 500; text-align: right; }
+
+@media (max-width: 767.98px) {
+  .bf-ticker { padding: 16px; }
+  .bf-ticker-title { font-size: 24px; }
+  .bf-ticker-search, .bf-ticker-search ul { width: 100%; max-width: none; }
+  // At 16px a phone doesn't zoom in on the field when it is tapped.
+  .bf-ticker-search input[type="search"] { height: 40px; font-size: 16px; }
+  .bf-ticker-ranges { display: flex; width: 100%; border-radius: 19px; }
+  .bf-segmented.bf-ticker-ranges button { flex: 1 0 auto; justify-content: center; height: 34px; padding: 0 8px; }
+  main .bf-ticker-keys { grid-template-columns: minmax(0, 1fr); }
+  .bf-ticker-keys button { gap: 8px; font-size: 15px; }
+  .bf-ticker-keys .bf-ticker-figures { gap: 6px; }
+  .bf-ticker-keys .bf-ticker-value { font-size: 15px; }
+}
+
+// By the card's own width, since a page's margins take a share of the screen's.
+@container bf-ticker (max-width: 679.98px) {
+  .bf-ticker-stats { row-gap: 12px; }
+  .bf-ticker-stats div { flex-direction: column; justify-content: flex-start; gap: 0; padding: 0 12px; }
+  .bf-ticker-stats dt { font-size: 12px; }
+  .bf-ticker-stats dd { font-size: 15px; }
+}
+// Where makePlot() draws a shorter plot.
+@container bf-ticker (max-width: 559.98px) {
+  .bf-ticker-plot { min-height: 250px; }
+  .bf-ticker-one .bf-ticker-plot { min-height: 312px; }
+  .bf-ticker-plot text { font-size: 13px; }
+}
+@container bf-ticker (max-width: 299.98px) {
+  .bf-ticker-stats { grid-template-columns: repeat(3, auto); }
+  .bf-ticker-stats div { padding: 0 8px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .is-live .bf-ticker-pulse { animation: none; visibility: hidden; }
+}
+
 // ---- Home page --------------------------------------------------------------------------
 
 .bf-hero { font-size: 20px; line-height: 1.5; color: var(--bf-muted-fg); max-width: 60ch; margin: 8px 0 32px; }

@@ -5,7 +5,7 @@ execute:
   warning: false
 include-in-header:
   - text: |
-      <script src="../assets/bf-charts.js"></script>
+      <script src="../assets/bf-ticker.js"></script>
 ---
 
 <!-- TODO:
@@ -20,10 +20,9 @@ during the season adding up trades in and out to see how many people are activel
 
 library(arrow)
 source("../modules/data_automation.R")
-source("../modules/charts.R")
+source("../modules/badges.R")
+source("../modules/ticker.R")
 library(dplyr)
-library(ggplot2)
-library(plotly)
 library(htmltools)
 library(purrr)
 library(reactable)
@@ -35,8 +34,6 @@ library(scales)
 
 
 # Ownership over time
-
-## Plot
 
 ```{r}
 player_data <- read_parquet(data_automation("2026/output/player_data.parquet")) |>
@@ -68,79 +65,8 @@ player_id_list <- player_selections_plot |>
 
 ```
 
-<!-- TODO: Make the plot able to swap out the metric (adjusted versus official ownership) as well as the player. Or alternatively two sperate plots might be simpler. -->
-
-
 ```{r}
-player_selections_plot |>
-  distinct(id, .keep_all = TRUE) |>
-  transmute(
-    id,
-    label
-  ) |> 
-  with({
-    map2(id, label, ~{
-      tags$option(value = .x, .y)
-    })
-  }) |> 
-  c(id = "player-select") |> 
-  do.call(what = tags$select) |> 
-  div(id = "select-container")
-
-
-```
-
-
-
-```{r}
-gg_ownership <- player_selections_plot |>
-  arrange(desc(price)) |> 
-  filter(
-    id == player_selections_plot$id[[1]]
-  ) |> 
-  ggplot(aes(x = snapshot_date, y = ownership_adjusted)) +
-  geom_col(aes(y = ownership_adjusted_diff, fill = direction)) +
-  geom_point(aes(y = ownership_adjusted_diff, colour = direction)) +
-  geom_line(aes(colour = "Snapshot")) +
-  geom_point(aes(colour = "Snapshot")) +
-  xlab("Snapshot Date (End of Day)") +
-  ylab("Owned by % (Adjusted)") +
-  scale_colour_manual(
-    name = "Legend",
-    values = c("Snapshot" = "#111214", "Daily Increase" = "#047857", "Daily Decrease" = "#B91C1C")
-  ) +
-  scale_fill_manual(
-    name = "",
-    values = c("Daily Increase" = "#34D399", "Daily Decrease" = "#EB2427")
-  ) +
-  # labs(title = "Player Name (Team), $000k (position)") + # add this later
-  labs(title = player_selections_plot$full_name[1]) + # add this later
-  theme_minimal()
-  
-# p_ownership <- ggplotly(gg_ownership) |> 
-#   # This was bit of a hack but it works!
-#   update_plotly_legend_labels(c("Daily Decrease", "Daily Increase", "Daily Decrease", "Daily Increase", "Snapshot"))
-p_ownership <- ggplotly(gg_ownership)
-
-# plotly_list <- plotly_build(p_ownership)
-
-for(index in seq_along(p_ownership$x$data)) {
-  original_name <- p_ownership$x$data[[index]]$name
-  clean_name <- str_remove_all(original_name, "^\\(|,\\d+\\)$")
-  p_ownership$x$data[[index]]$name <- clean_name
-  trace_type <- p_ownership$x$data[[index]]$type
-  token <- if (clean_name == "Snapshot") {
-    "--bf-fg"
-  } else if (clean_name == "Daily Increase") {
-    "--bf-pos"
-  } else if (clean_name == "Daily Decrease") {
-    if (identical(trace_type, "bar")) "--bf-red" else "--bf-neg"
-  }
-  if (!is.null(token)) p_ownership$x$data[[index]]$meta <- list(colour = token)
-}
-
-themed_ggplotly(p_ownership, "plotly_plot_ownership",
-                "bfChart.sideLegend({ left: 56, height: 480, phoneHeight: 600, phoneLegendY: -0.2 })")
+player_ticker("af", player = "1006130")
 ```
 
 
@@ -290,111 +216,3 @@ $$
 
 
 Note that this is a rough approximation but makes it easier to compare "apples with apples" when plotting ownership percentages over time.
-
-
-
-```{=html}
-
-<!-- Linking Selectize CSS -->
-<link href="https://cdnjs.cloudflare.com/ajax/libs/selectize.js/0.12.6/css/selectize.bootstrap3.min.css" rel="stylesheet" />
-
-
-<!-- JavaScript to Initialize Selectize -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/selectize.js/0.12.6/js/standalone/selectize.min.js"></script>
-<script>
-
-//var selectedDataset = document.getElementById('player-select').value;
-
-update_plotly_plot_ownership = function(player_id) {
-  if(!(player_id == '')) {
-  
-  fetch("json_data/af_adjusted_plot_data/" + player_id + ".json")
-    .then(response => response.json())
-    .then(data_player => {
-      // Convert the data to the format Plotly expects
-      //console.log(data_player);
-      // Helper to find trace indices by name
-      function getTraceIndices(plotId, name) {
-        const plot = document.getElementById(plotId);
-        return plot.data
-          .map((trace, i) => trace.name === name ? i : -1)
-          .filter(i => i !== -1);
-      }
-      
-      const plotId = 'plotly_plot_ownership';
-      
-      // Snapshot (always present)
-      const snapshotIndices = getTraceIndices(plotId, 'Snapshot');
-      if (snapshotIndices.length) {
-        Plotly.restyle(plotId, {
-          x: [data_player['snapshot_x']],
-          y: [data_player['snapshot_y']],
-          text: [data_player['snapshot_text']]
-        }, snapshotIndices);
-      }
-      
-      // Daily Decrease (optional)
-      const decreaseIndices = getTraceIndices(plotId, 'Daily Decrease');
-      if (decreaseIndices.length) {
-        Plotly.restyle(plotId, {
-          x: [data_player['daily_decrease_x']],
-          y: [data_player['daily_decrease_y']],
-          base: [data_player['daily_decrease_x'].map(() => 0)],  // reset base to zeros
-          text: [data_player['daily_decrease_text']]
-        }, decreaseIndices);
-      }
-      
-      // Daily Increase (optional)
-      const increaseIndices = getTraceIndices(plotId, 'Daily Increase');
-      if (increaseIndices.length) {
-        Plotly.restyle(plotId, {
-          x: [data_player['daily_increase_x']],
-          y: [data_player['daily_increase_y']],
-          text: [data_player['daily_increase_text']]
-        }, increaseIndices);
-      }
-      
-      Plotly.relayout('plotly_plot_ownership', {
-        'title.text': data_player['label'][0],
-        'xaxis.autorange': true,
-        'yaxis.autorange': true,
-        'yaxis.dtick': data_player['tick_interval'][0]
-        
-      });
-
-      //console.log(document.getElementById('plotly_plot_ownership').data);
-  
-    });
-    }
-      
-
-};
-
-document.addEventListener('DOMContentLoaded', function() {
-  // Create a URLSearchParams instance from the current URL's query string
-  const queryParams = new URLSearchParams(window.location.search);
-  // Get the 'playerId' query parameter
-  const playerId = queryParams.get('playerid');
-
-  if(playerId) {
-    update_plotly_plot_ownership(playerId);
-    
-  } else {
-    update_plotly_plot_ownership("1006130"); //Baily Smith
-    
-  };
-  
-
-  $('#player-select').selectize({
-    // options and callbacks here
-    onChange: function(value){
-      // console.log(value);
-      update_plotly_plot_ownership(value);
-    }
-    });
-  });
-</script>
-
-
-```
-
