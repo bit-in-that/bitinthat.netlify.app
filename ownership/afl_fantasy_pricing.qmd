@@ -404,14 +404,19 @@ plot_ly(height = 420) |>
     hoverlabel = list(font = list(family = "Inter, system-ui, sans-serif", size = 13))
   ) |>
   config(displayModeBar = FALSE) |>
-  # On a phone, every second rank is labelled so the labels don't run together.
+  # On a phone, every second rank is labelled so the labels don't run together, and the line's
+  # label takes two lines so it clears the bars.
   htmlwidgets::onRender("function(el) {
     var narrowWas = null;
     bfChart(el, { fit: function (el, force) {
       var narrow = el.clientWidth < 640;
       if (narrow === narrowWas && !force) return;
       narrowWas = narrow;
-      Plotly.relayout(el, { 'xaxis.dtick': narrow ? 2 : 1, 'margin.r': narrow ? 12 : 24 });
+      Plotly.relayout(el, {
+        'xaxis.dtick': narrow ? 2 : 1, 'margin.r': narrow ? 12 : 24,
+        'annotations[0].text': narrow ? '78.3% average<br>TOG per player' : '78.3% average TOG per player',
+        'annotations[0].align': 'right'
+      });
     } });
   }") |>
   (\(widget) div(class = "bf-chart-themed", widget))()
