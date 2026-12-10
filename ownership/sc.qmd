@@ -119,7 +119,8 @@ gg_ownership <- player_selections_plot |>
 # p_ownership <- ggplotly(gg_ownership) |> 
 #   # This was bit of a hack but it works!
 #   update_plotly_legend_labels(c("Daily Decrease", "Daily Increase", "Daily Decrease", "Daily Increase", "Snapshot"))
-p_ownership <- ggplotly(gg_ownership)
+# Set the height: inside the bf-chart-themed div the widget misses knitr's, and the y labels crowd.
+p_ownership <- ggplotly(gg_ownership, height = 464)
 
 # plotly_list <- plotly_build(p_ownership)
 
@@ -149,6 +150,7 @@ p_ownership$x$layout$yaxis$title$font$color <- NULL
 p_ownership$x$layout$legend$bgcolor <- "rgba(0,0,0,0)"
 p_ownership$x$layout$legend$bordercolor <- "rgba(0,0,0,0)"
 p_ownership$x$layout$legend$font$color <- NULL
+p_ownership$x$layout$legend$title$font$color <- NULL
 if (!is.null(p_ownership$x$layout$annotations)) {
   for (i in seq_along(p_ownership$x$layout$annotations)) {
     p_ownership$x$layout$annotations[[i]]$font$color <- NULL
