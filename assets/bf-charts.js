@@ -133,6 +133,13 @@
   document.addEventListener("DOMContentLoaded", function () {
     new MutationObserver(function () { charts.forEach(refresh); })
       .observe(document.body, { attributes: true, attributeFilter: ["class"] });
+    // Quarto marks the body at once but may still be loading the theme's stylesheet (it waits
+    // on the web font), so paint again when that is in. A font that fails counts as an error.
+    document.querySelectorAll("link.quarto-color-scheme").forEach(function (link) {
+      ["load", "error"].forEach(function (event) {
+        link.addEventListener(event, function () { charts.forEach(refresh); });
+      });
+    });
   });
   if (document.fonts) {
     document.fonts.load("12px Inter").then(function () {
