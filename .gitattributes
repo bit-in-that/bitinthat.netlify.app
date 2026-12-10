@@ -1,0 +1,2 @@
+# The ownership charts' saved numbers are written by dev/ownership_history.R, so a pull request folds them away.
+ownership/json_data/** linguist-generated=true
