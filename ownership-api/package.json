@@ -1,0 +1,8 @@
+{
+  "name": "ownership-api",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node --test" },
+  "dependencies": { "@netlify/blobs": "^10.0.0" }
+}

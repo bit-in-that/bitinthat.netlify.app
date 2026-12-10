@@ -9,7 +9,7 @@ project:
   
   resources:
     - "ownership/json_data/**"
-    - "netlify.toml"
+    - "/netlify.toml"
     - "_redirects"
     - "assets/**"
   
