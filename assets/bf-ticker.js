@@ -524,13 +524,15 @@
       v.way = change(series.values[v.last] - series.values[v.first]).way;
 
       var p = series.player, all = known(series.values), now = known(series.values.slice(v.first, v.last + 1));
+      var biggest = changes(series.values, windowOf(game, [series.values], RANGES[RANGES.length - 1]))
+        .reduce(function (most, day) { return Math.abs(day.value) > Math.abs(most) ? day.value : most; }, 0);
       var rank = 1 + Object.values(game.players).filter(function (other) { return other.own > p.own; }).length;
-      part("name").innerHTML = badge(p.badge) + '<div><span class="bf-ticker-title">' + esc(p.name) + '</span><span class="bf-ticker-sub">' + esc(p.position) + "</span></div>";
+      part("name").innerHTML = badge(p.badge) + '<div><span class="bf-ticker-title">' + esc(p.name) + '</span><span class="bf-ticker-sub">' + esc(p.position) + ", " + price(p.price) + "</span></div>";
       part("status").innerHTML = statusHtml(game);
       part("stats").innerHTML = [
         ["Start", percent(now[0])], ["High", percent(Math.max.apply(null, now))], ["Low", percent(Math.min.apply(null, now))],
         ["Official", percent(series.official[v.last])], ["Completion", percent(game.complete[v.last])], ["Rank", "#" + rank],
-        ["Season high", percent(Math.max.apply(null, all))], ["Season low", percent(Math.min.apply(null, all))], ["Price", price(p.price)]
+        ["Season high", percent(Math.max.apply(null, all))], ["Season low", percent(Math.min.apply(null, all))], ["Biggest day", changeHtml(biggest)]
       ].map(function (stat) { return "<div><dt>" + stat[0] + "</dt><dd>" + stat[1] + "</dd></div>"; }).join("");
       draw(v);
     }

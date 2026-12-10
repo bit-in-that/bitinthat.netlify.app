@@ -576,6 +576,7 @@ html.bf-pane-open { overflow: hidden; }
 .bf-ticker-stats div:nth-child(n+7) { padding-right: 0; }
 .bf-ticker-stats dt { font-weight: 500; color: var(--bf-muted-fg); white-space: nowrap; }
 .bf-ticker-stats dd { margin: 0; font-weight: 600; }
+.bf-ticker-stats .bf-ticker-change { font: inherit; }
 
 main .bf-ticker-keys {
   display: grid;
