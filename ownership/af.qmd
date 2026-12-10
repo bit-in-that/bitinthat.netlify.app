@@ -20,6 +20,7 @@ during the season adding up trades in and out to see how many people are activel
 
 library(arrow)
 source("../modules/data_automation.R")
+source("../modules/charts.R")
 library(dplyr)
 library(ggplot2)
 library(plotly)
@@ -119,8 +120,7 @@ gg_ownership <- player_selections_plot |>
 # p_ownership <- ggplotly(gg_ownership) |> 
 #   # This was bit of a hack but it works!
 #   update_plotly_legend_labels(c("Daily Decrease", "Daily Increase", "Daily Decrease", "Daily Increase", "Snapshot"))
-# Set the height: inside the bf-chart-themed div the widget misses knitr's, and the y labels crowd.
-p_ownership <- ggplotly(gg_ownership, height = 464)
+p_ownership <- ggplotly(gg_ownership)
 
 # plotly_list <- plotly_build(p_ownership)
 
@@ -139,29 +139,8 @@ for(index in seq_along(p_ownership$x$data)) {
   if (!is.null(token)) p_ownership$x$data[[index]]$meta <- list(colour = token)
 }
 
-# Clear ggplotly's fixed light-theme colours so assets/bf-charts.js paints both themes.
-p_ownership$x$layout$paper_bgcolor <- "rgba(0,0,0,0)"
-p_ownership$x$layout$plot_bgcolor <- "rgba(0,0,0,0)"
-p_ownership$x$layout$title$font$color <- NULL
-p_ownership$x$layout$xaxis$tickfont$color <- NULL
-p_ownership$x$layout$xaxis$title$font$color <- NULL
-p_ownership$x$layout$yaxis$tickfont$color <- NULL
-p_ownership$x$layout$yaxis$title$font$color <- NULL
-p_ownership$x$layout$legend$bgcolor <- "rgba(0,0,0,0)"
-p_ownership$x$layout$legend$bordercolor <- "rgba(0,0,0,0)"
-p_ownership$x$layout$legend$font$color <- NULL
-p_ownership$x$layout$legend$title$font$color <- NULL
-if (!is.null(p_ownership$x$layout$annotations)) {
-  for (i in seq_along(p_ownership$x$layout$annotations)) {
-    p_ownership$x$layout$annotations[[i]]$font$color <- NULL
-  }
-}
-
-p_ownership <- p_ownership |>
-  htmlwidgets::onRender("function(el) { window.bfChart(el); }")
-p_ownership$elementId <- "plotly_plot_ownership"
-
-div(class = "bf-chart-themed", p_ownership)
+themed_ggplotly(p_ownership, "plotly_plot_ownership",
+                "bfChart.sideLegend({ left: 56, height: 480, phoneHeight: 600, phoneLegendY: -0.2 })")
 ```
 
 

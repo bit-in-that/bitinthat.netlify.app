@@ -9,7 +9,10 @@
 //   meta: {colour: "--bf-chart-recent", marker: "--bf-fg"}      its markers in another colour
 //   meta: {ramp: ["--bf-chart-old", "--bf-chart-recent", 0.25]}  a step along a ramp
 //
-// The chart's text, axis lines, grid and hover labels take the theme's own inks.
+// The chart's text, axis lines, grid, hover labels and toolbar take the theme's own inks.
+//
+// A page that draws its chart again itself (Plotly.react) starts from el.layout, which holds
+// these colours and the fit.
 (function () {
   var probe = null;
   var charts = [];
@@ -66,7 +69,8 @@
       "xaxis.linecolor": rule, "xaxis.tickcolor": rule, "xaxis.gridcolor": grid,
       "yaxis.gridcolor": grid, "yaxis.zerolinecolor": rule,
       "hoverlabel.bgcolor": colour("--bf-pane"), "hoverlabel.bordercolor": rule,
-      "hoverlabel.font.color": fg
+      "hoverlabel.font.color": fg,
+      "modebar.bgcolor": "rgba(0,0,0,0)", "modebar.color": colour("--bf-muted-fg"), "modebar.activecolor": fg
     });
   }
 
@@ -108,25 +112,27 @@
   // the plot, the chart grows to hold it, and the x axis labels fewer ticks.
   //   left: the plot's left margin, the room its y labels and title need
   //   height, phoneHeight: the chart's height with the legend beside, and under
-  //   dtick, phoneDtick: the x axis's tick step with the legend beside, and under
+  //   dtick, phoneDtick: the x axis's tick step with the legend beside, and under (left out, it stays)
+  //   phoneLegendY: where the legend starts when under, in plot heights (left out, -0.1)
   function sideLegend(o) {
     var narrowWas = null;
     return function (el, force) {
       var narrow = el.clientWidth < 640;
       if (narrow === narrowWas && !force) return;
       narrowWas = narrow;
-      var height = narrow ? o.phoneHeight : o.height, right = narrow ? 12 : 24;
+      var height = narrow ? o.phoneHeight : o.height, right = 24;
       el.style.height = height + "px";
-      Plotly.relayout(el, {
+      var layout = {
         height: height,
         "margin.l": o.left, "margin.r": right,
-        "xaxis.dtick": narrow ? o.phoneDtick : o.dtick,
-        "legend.orientation": narrow ? "h" : "v",
+        "legend.orientation": narrow ? "h" : "v", "legend.title.side": "top",
         // Under the plot, the legend lines up 12px in from the card's edge, not the plot's.
         "legend.x": narrow ? -(o.left - 12) / (el.clientWidth - o.left - right) : 1.02,
         "legend.xanchor": "left",
-        "legend.y": narrow ? -0.1 : 1, "legend.yanchor": "top"
-      });
+        "legend.y": narrow ? (o.phoneLegendY || -0.1) : 1, "legend.yanchor": "top"
+      };
+      if (o.dtick) layout["xaxis.dtick"] = narrow ? o.phoneDtick : o.dtick;
+      Plotly.relayout(el, layout);
     };
   }
 

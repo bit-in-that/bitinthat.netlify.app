@@ -467,6 +467,11 @@ html.bf-pane-open { overflow: hidden; }
 // A chart that repaints itself for the theme sits on the page's own background.
 .bf-chart-themed .plotly.html-widget { background: var(--bf-bg); }
 
+// On a phone the chart's toolbar covers its title, and a tap leaves it there.
+@media (max-width: 767.98px) {
+  .bf-chart-themed .modebar { display: none; }
+}
+
 // ---- Home page --------------------------------------------------------------------------
 
 .bf-hero { font-size: 20px; line-height: 1.5; color: var(--bf-muted-fg); max-width: 60ch; margin: 8px 0 32px; }
