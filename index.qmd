@@ -4,8 +4,6 @@ subtitle: "Data tools for AFL Fantasy and SuperCoach coaches."
 description: "Data analysis for Australian Rules Football."
 toc: false
 body-classes: bf-home
-# filters:
-#   - webr
 ---
 
 ::: {.bf-hero}
@@ -56,17 +54,3 @@ You are currently in light mode.
 You are currently in dark mode.
 
 :::
-
-
-<!-- ```{webr-r} -->
-<!-- webr::install("dplyr") -->
-<!-- library(dplyr) -->
-
-<!-- ``` -->
-
-<!-- ```{webr-r} -->
-<!-- player_data <- readRDS(url("https://github.com/bit-in-that/data-automation/raw/main/afl_fantasy/data/raw/2023/player_data.RDS")) -->
-
-<!-- ``` -->
-
-
