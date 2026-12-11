@@ -33,7 +33,7 @@ player_ticker(game)
 change_class <- \(value) if (is.na(value) || value == 0) "bf-na" else if (value > 0) "bf-pos" else "bf-neg"
 as_shown <- \(x, digits) { x <- round(x, digits); x[!is.na(x) & x == 0] <- 0; x }
 player_selections_table <- ownership_summary(daily) |>
-  left_join(select(ownership_players(game), id, full_name), by = "id") |>
+  inner_join(select(ownership_players(game), id, full_name), by = "id") |>
   relocate(full_name, .after = id) |>
   mutate(
     across(c(change_yesterday, change_week), \(x) as_shown(x, 1)),

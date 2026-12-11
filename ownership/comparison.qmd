@@ -72,7 +72,7 @@ comparison_ticker("af")
 
 ```{r}
 player_selections_table <- ownership_summary(ownership_daily("af")) |>
-  left_join(ownership_players("af"), by = "id") |>
+  inner_join(ownership_players("af"), by = "id") |>
   select(id, full_name, position, price, ownership_adjusted_now, change_week, percent_change_week) |>
   arrange(desc(ownership_adjusted_now))
 
@@ -296,7 +296,7 @@ function applyFilters() {
     
     // Check position: a player who plays two matches on either
     return currentFilters.positions.includes('all') ||
-      currentFilters.positions.some(pos => (player.position || '').includes(pos));
+      currentFilters.positions.some(pos => player.position.includes(pos));
   });
   
   // Sort by current adjusted ownership and get top 5
