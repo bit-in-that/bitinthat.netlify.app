@@ -1,18 +1,16 @@
 // The ownership charts, drawn like a share price: the number now, how far it has moved over the
 // range picked, its line, and the change in each stretch of time underneath.
 //
-//   bfTicker.player(el, { data, live, player })    one player, with a search for the others
-//   bfTicker.compare(el, { data, live })           several; its show(ids, title, note) draws them
+//   bfTicker.player(el, { data, player })    one player, with a search for the others
+//   bfTicker.compare(el, { data })           several; its show(ids, title, note) draws them
 //
-//   data: the folder of saved snapshots (dev/ownership_history.R writes it)
-//   live: where ownership-api serves the same files with the number now on the end; null without it
+//   data: the folder of snapshots (modules/ownership.R writes it)
 //
 // Every colour is the stylesheet's (assets/bit-fantasy.scss), so a change of theme needs nothing here.
 (function () {
   "use strict";
 
   var HOUR = 3600, DAY = 24 * HOUR;
-  var LIVE_EVERY = 60 * 1000;
   // span: how far back a range goes. bar: how long each bar under the line covers.
   var RANGES = [
     { key: "1D", span: DAY, words: "Past day", bar: HOUR, bars: "Change each hour" },
@@ -92,28 +90,18 @@
     });
   }
 
-  // A game's snapshots: live where there is a live source and it answers, else the saved ones.
+  // A game's snapshots.
   function loadGame(o) {
-    function from(base) {
-      return getJson(base + "/history.json").then(function (history) { return makeGame(base, history); });
-    }
-    return o.live ? from(o.live).catch(function () { return from(o.data); }) : from(o.data);
+    return getJson(o.data + "/history.json").then(function (history) { return makeGame(o.data, history); });
   }
 
   function makeGame(base, history) {
-    var saved = history.t.length, times = history.t, complete = history.complete, fetched = {}, players = {};
+    var times = history.t, complete = history.complete, fetched = {}, players = {};
     // Only the players somebody could own.
     Object.keys(history.players).forEach(function (id) {
       if (history.players[id].own !== null) players[id] = history.players[id];
     });
-    // The number now is one more snapshot: every player's ownership, as the list has it.
-    if (history.now) {
-      var total = Object.values(players).reduce(function (sum, p) { return sum + p.own; }, 0);
-      times = times.concat(history.now);
-      complete = complete.concat(total / 30);
-    }
     return {
-      live: Boolean(history.now),
       times: times,
       complete: complete,
       players: players,
@@ -127,7 +115,7 @@
         return fetched[id].then(function (own) {
           var last = null;
           var official = times.map(function (t, i) {
-            var value = i < saved ? own[i] : players[id].own;
+            var value = own[i];
             if (value !== null && value !== undefined) last = value;
             return last;
           });
@@ -159,7 +147,7 @@
     var times = game.times, last = times.length - 1;
     var start = Math.min.apply(null, lists.map(firstOf));
     var from = Math.max(times[start], times[last] - range.span);
-    return { times: times, live: game.live, range: range, from: from, to: times[last],
+    return { times: times, range: range, from: from, to: times[last],
              first: Math.max(start, indexAt(times, from)), last: last };
   }
 
@@ -286,8 +274,7 @@
             line(0, start[1], width, start[1], "bf-ticker-start");
         }
         drawn += '<path class="bf-ticker-line' + faded + '"' + colour + ' d="' + path + '"/>';
-        ends += '<g class="bf-ticker-end' + faded + (v.live ? " is-live" : "") + '"' + colour + ">" +
-          '<circle class="bf-ticker-pulse" cx="' + end[0] + '" cy="' + end[1] + '" r="4"/>' +
+        ends += '<g class="bf-ticker-end' + faded + '"' + colour + ">" +
           '<circle cx="' + end[0] + '" cy="' + end[1] + '" r="' + (v.bars ? 4 : 3) + '"/></g>';
       });
       drawn += ends;
@@ -476,22 +463,12 @@
 
   function statusHtml(game) {
     var last = game.times[game.times.length - 1];
-    return game.live ? '<span class="bf-ticker-live"></span>Live, ' + zoneWords(last) : "Last updated " + dayWords(last) + " " + calendar(last).year + ", " + zoneWords(last);
+    return "Last updated " + dayWords(last) + " " + calendar(last).year + ", " + zoneWords(last);
   }
   function rangeWords(v) { return v.range.span === Infinity ? "Since " + dayWords(v.from) : v.range.words; }
   function failed(el, error) {
     console.error(error);
     el.innerHTML = '<p class="bf-ticker-failed">The ownership numbers didn\'t load. Check your connection and reload the page.</p>';
-  }
-
-  // Keep a live game's number up to date while the page is being looked at, but not while a
-  // snapshot is being pointed at: drawing again would lose it.
-  function keepLive(el, o, game, onGame) {
-    if (!game.live) return;
-    setInterval(function () {
-      var pointing = el.querySelector('.bf-ticker-mark[visibility="visible"]');
-      if (!document.hidden && !pointing) loadGame(o).then(onGame).catch(function () {});
-    }, LIVE_EVERY);
   }
 
   // ---- One player ----
@@ -568,7 +545,6 @@
         var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         el.scrollIntoView({ behavior: still ? "auto" : "smooth" });
       });
-      keepLive(el, o, game, function (next) { game = next; return choose(asked); });
       return choose(game.players[wanted] ? wanted : o.player);
     }).catch(function (error) { failed(el, error); });
   }
@@ -617,18 +593,7 @@
     }
 
     function load() {
-      loading = loading || loadGame(o).then(function (loaded) {
-        game = loaded;
-        keepLive(el, o, game, function (next) {
-          game = next;
-          return Promise.all(all.map(function (series) { return game.series(series.id); })).then(function (fresh) {
-            if (fresh.map(function (series) { return series.id; }).join() !== asked) return;
-            all = fresh;
-            part("status").innerHTML = statusHtml(game);
-            draw();
-          });
-        });
-      });
+      loading = loading || loadGame(o).then(function (loaded) { game = loaded; });
       return loading;
     }
 

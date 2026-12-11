@@ -549,7 +549,6 @@ html.bf-pane-open { overflow: hidden; }
 .bf-ticker-change { font-size: 20px; font-weight: 600; }
 .bf-ticker-when { min-height: 24px; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--bf-muted-fg); }
 .bf-ticker-status { min-height: 20px; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--bf-muted-fg); }
-.bf-ticker-live { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--bf-red); }
 
 .bf-ticker-controls { padding: 16px 0 12px; }
 
@@ -565,14 +564,10 @@ html.bf-pane-open { overflow: hidden; }
 .bf-ticker-plot stop { stop-color: currentColor; }
 .bf-ticker-start { stroke: currentColor; stroke-dasharray: 2 5; opacity: 0.5; }
 .bf-ticker-end circle { fill: currentColor; }
-.bf-ticker-pulse { visibility: hidden; transform-box: fill-box; transform-origin: center; }
-.is-live .bf-ticker-pulse { visibility: visible; animation: bf-ticker-pulse 2s ease-out infinite; }
-.is-live.is-faded .bf-ticker-pulse { visibility: hidden; }
 .bf-ticker-plot .is-faded { opacity: 0.18; }
 .bf-ticker-plot rect { fill: currentColor; }
 .bf-ticker-cross { stroke: var(--bf-muted-fg); }
 .bf-ticker-mark circle { fill: currentColor; stroke: var(--bf-bg); stroke-width: 2; }
-@keyframes bf-ticker-pulse { from { opacity: 0.6; } to { opacity: 0; transform: scale(4); } }
 
 .bf-ticker-stats {
   display: grid;
@@ -653,10 +648,6 @@ main .bf-ticker-keys {
 @container bf-ticker (max-width: 299.98px) {
   .bf-ticker-stats { grid-template-columns: repeat(3, auto); }
   .bf-ticker-stats div { padding: 0 8px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .is-live .bf-ticker-pulse { animation: none; visibility: hidden; }
 }
 
 // ---- Home page --------------------------------------------------------------------------
