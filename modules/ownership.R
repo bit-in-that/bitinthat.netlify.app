@@ -13,7 +13,8 @@ library(dplyr)
 
 OWNERSHIP_SEASON <- 2026
 
-# The player each game's chart opens on: Bailey Smith, Marcus Bontempelli.
+# The player each game's chart opens on: Bailey Smith, Marcus Bontempelli. A chart opens on the
+# game's most owned player when its list doesn't have him.
 OWNERSHIP_DEFAULT_PLAYER <- c(af = "1006130", sc = "693")
 
 # A team holds 30 players, so the percentages of a game whose every team is full add to 3000.
@@ -23,9 +24,10 @@ TEAM_SIZE <- 30
 site_root <- function() if (file.exists("_quarto.yml")) "." else ".."
 
 # what: "snapshots" or "players"
-ownership_data <- function(game, what) {
-  arrow::read_parquet(file.path(site_root(), "data/ownership", OWNERSHIP_SEASON, paste0(game, "_", what, ".parquet")))
+ownership_file <- function(game, what) {
+  file.path(site_root(), "data/ownership", OWNERSHIP_SEASON, paste0(game, "_", what, ".parquet"))
 }
+ownership_data <- function(game, what) arrow::read_parquet(ownership_file(game, what))
 
 ownership_players <- function(game) {
   ownership_data(game, "players") |> mutate(full_name = paste(first_name, last_name))
@@ -67,8 +69,16 @@ ownership_summary <- function(daily) {
 #                                             each, and every player's name, position and price
 #   ownership/json_data/<game>/<id>.json      one player's official ownership at each time
 #
-# Git ignores the folder; modules/build_chart_files.R writes it before every render.
+# Git ignores the folder; modules/build_chart_files.R writes it before every render. A folder
+# already built from the same data and the same code is left alone, so a preview that renders a
+# page on every save doesn't wait for it.
 write_chart_files <- function(game) {
+  folder <- file.path(site_root(), "ownership/json_data", game)
+  built_from <- file.path(folder, "built-from.txt")
+  sources <- unname(tools::md5sum(c(ownership_file(game, "snapshots"), ownership_file(game, "players"),
+                                    file.path(site_root(), "modules/ownership.R"))))
+  if (file.exists(built_from) && identical(readLines(built_from), sources)) return(invisible())
+
   snapshots <- ownership_data(game, "snapshots")
   times <- sort(unique(snapshots$snapshot_time))
   ids <- sort(unique(snapshots$id))
@@ -87,7 +97,6 @@ write_chart_files <- function(game) {
     filter(id %in% ids) |>
     transmute(id, name = full_name, position, price, badge, own = ownership[length(times), as.character(id)])
 
-  folder <- file.path(site_root(), "ownership/json_data", game)
   unlink(folder, recursive = TRUE)
   dir.create(folder, recursive = TRUE)
   write_file <- \(x, name) writeLines(jsonlite::toJSON(x, auto_unbox = TRUE, digits = 3, na = "null"), file.path(folder, name), sep = "")
@@ -98,5 +107,6 @@ write_chart_files <- function(game) {
     players = setNames(lapply(seq_len(nrow(players)), \(i) as.list(players[i, -1])), players$id)
   ), "history.json")
   for (id in colnames(ownership)) write_file(ownership[, id], paste0(id, ".json"))
+  writeLines(sources, built_from)
   message(game, ": ", length(times), " snapshots of ", length(ids), " players")
 }

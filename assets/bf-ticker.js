@@ -545,7 +545,11 @@
         var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         el.scrollIntoView({ behavior: still ? "auto" : "smooth" });
       });
-      return choose(game.players[wanted] ? wanted : o.player);
+      // He opens on the player in the address, else the page's own choice, else the most owned.
+      var listed = [wanted, o.player].filter(function (id) { return game.players[id]; });
+      return choose(listed.length ? listed[0] : Object.keys(game.players).reduce(function (most, id) {
+        return game.players[id].own > game.players[most].own ? id : most;
+      }));
     }).catch(function (error) { failed(el, error); });
   }
 
