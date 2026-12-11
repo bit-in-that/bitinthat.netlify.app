@@ -1,0 +1,6 @@
+# renv looks through the site for the packages it uses. Leave out what is built, and the
+# scripts run by hand with their own tools.
+/dev/
+/_site/
+/.quarto/
+/ownership/json_data/
