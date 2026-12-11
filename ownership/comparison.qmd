@@ -1,8 +1,5 @@
 ---
 title: "AFL Fantasy Ownership Comparison"
-execute:
-  echo: false
-  warning: false
 include-in-header:
   - text: |
       <script src="../assets/bf-ticker.js"></script>

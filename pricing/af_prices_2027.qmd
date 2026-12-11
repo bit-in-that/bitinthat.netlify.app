@@ -1,10 +1,6 @@
 ---
 title: "2027 AFL Fantasy prices"
 subtitle: "Every listed player's starting price and position, with his discount and his last two seasons."
-execute:
-  echo: false
-  warning: false
-  message: false
 toc: false
 ---
 

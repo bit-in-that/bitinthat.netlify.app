@@ -1,10 +1,6 @@
 ---
 title: "Magic numbers"
 subtitle: "How the AFL Fantasy magic number falls through a season, every season since 2014."
-execute:
-  echo: false
-  warning: false
-  message: false
 toc: false
 include-in-header:
   - text: |

@@ -176,8 +176,7 @@ main select,
 main input[type="text"],
 .bf-pane input[type="text"],
 main input[type="search"],
-main input[type="number"],
-.selectize-input {
+main input[type="number"] {
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--bf-hairline-strong);
@@ -186,27 +185,6 @@ main input[type="number"],
   color: var(--bf-fg);
   font-size: 14px;
 }
-
-body .selectize-control .selectize-input,
-body .selectize-control .selectize-input.full {
-  height: 36px;
-  padding: 6px 10px;
-  border: 1px solid var(--bf-hairline-strong) !important;
-  border-radius: 8px;
-  background: var(--bf-bg) !important;
-  color: var(--bf-fg) !important;
-  font-size: 14px;
-  box-shadow: none !important;
-}
-body .selectize-control .selectize-input input { color: var(--bf-fg) !important; }
-body .selectize-dropdown {
-  background: var(--bf-bg) !important;
-  color: var(--bf-fg) !important;
-  border: 1px solid var(--bf-hairline-strong) !important;
-  border-radius: 8px;
-  font-size: 14px;
-}
-body .selectize-dropdown .active { background: var(--bf-chosen) !important; color: var(--bf-fg) !important; }
 
 pre.sourceCode, div.sourceCode { background: var(--bf-surface); border: 1px solid var(--bf-hairline); border-radius: 12px; font-size: 13px; }
 
@@ -279,9 +257,7 @@ body .Reactable .rt-tbody .rt-tr-group:last-child { border-bottom: none; }
 .bf-table tbody tr:last-child { border-bottom: none; }
 
 body .Reactable .rt-tbody .rt-tr:hover,
-body .Reactable .rt-tbody .rt-tr.rt-tr-striped,
 .bf-table tbody tr:hover { background-color: var(--bf-surface); }
-body .Reactable .rt-tbody .rt-tr.rt-tr-striped:not(:hover) { background-color: transparent; }
 
 .bf-table .num, .bf-table th.num { text-align: right; }
 
@@ -319,9 +295,6 @@ body .Reactable.bf-driven .rt-tr-filters { display: none; }
 .bf-pos { color: var(--bf-pos); }
 .bf-neg { color: var(--bf-neg); }
 .bf-na { color: var(--bf-muted-fg); }
-.bf-muted { color: var(--bf-muted-fg); }
-// A column of notes: smaller, and free to wrap, so it never pushes the table wide.
-body .Reactable .bf-note-cell .rt-td-inner, .bf-table .bf-note-cell { font-size: 14px; white-space: normal; }
 
 .bf-table-actions { text-align: center; margin-top: 12px; }
 .bf-table-note { margin-top: 8px; font-size: 12px; color: var(--bf-muted-fg); max-width: 72ch; }
@@ -335,7 +308,6 @@ body .Reactable .bf-note-cell .rt-td-inner, .bf-table .bf-note-cell { font-size:
 .bf-badge svg { position: absolute; inset: 0; pointer-events: none; }
 .bf-badge-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .bf-logo { height: 16px; width: auto; aspect-ratio: 1348 / 450; flex: none; vertical-align: -3px; }
-.bf-club { display: inline-flex; align-items: center; gap: 6px; }
 .rt-td-inner > .bf-logo, td > .bf-logo { display: block; margin: 2px auto; }
 
 // A table of players with their badges, as BIT's stats tables draw them: a 28px badge and
