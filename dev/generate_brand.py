@@ -1,29 +1,31 @@
-"""The BIT Fantasy mark: the BIT molecule and the words BIT FANTASY, in red.
+# /// script
+# requires-python = ">=3.10"
+# dependencies = ["fonttools", "uharfbuzz", "resvg-py"]
+# ///
+"""The BIT Fantasy mark: the BIT molecule and the word BITFantasy, in red.
 
-It is made the way the BIT site's own mark is (BIT/design/export/generate_brand.py):
-from the masters in the BIT repo, never typed by hand.
+The molecule is BIT's own, read from its master in the BIT repo and never drawn by hand. The word
+is set in Kanit Black Italic, so the site's logo doesn't read as Bit In That's. Kanit is free
+to use in a logo (the SIL Open Font License, dev/fonts/Kanit-OFL.txt).
 
     BIT/web/public/brand/bit-molecule.svg        the molecule
-    BIT/web/public/brand/bit-wordmark.svg        BIT IN THAT; its first three paths are B, I and T
-    BIT/web/app/fonts/PiegrafTest-Italic.otf     the word mark's font, for the letters of FANTASY
+    dev/fonts/Kanit-BlackItalic.ttf              the word's font
 
-The word mark is Piegraf Test Italic drawn at 182.92 units of cap height (700 font units), on a
-baseline at y = 243.53. The designer's B, I and T are kept exactly as drawn. FANTASY is set in the
-same font at the same scale, starting where the word IN started (x = 817.52), so the gap between the
-two words is the designer's own.
+The word takes the place of BIT IN THAT in BIT's own logo: capitals the same height, on the same
+baseline, the same gap after the molecule.
 
-Run from the site's root:
+Run from the site's root (uv fetches the packages it needs):
 
-    python dev/generate_brand.py
+    uv run dev/generate_brand.py
 
 It writes, into assets/brand/:
 
-    bit-fantasy-logo.svg    the molecule and BIT FANTASY, for the navbar
+    bit-fantasy-logo.svg    the molecule and BITFantasy, for the navbar
     bit-fantasy-mark.svg    the molecule alone, for small places
     favicon.png             the molecule at 96 px
     apple-touch-icon.png    the molecule at 180 px on white
 
-Needs Python with fontTools and resvg-py (both installed on this laptop). The BIT repo is read only.
+The BIT repo is read only.
 """
 
 from __future__ import annotations
@@ -34,6 +36,7 @@ import os
 import xml.etree.ElementTree as ET
 from pathlib import Path
 
+import uharfbuzz as hb
 from fontTools.pens.boundsPen import BoundsPen
 from fontTools.pens.svgPathPen import SVGPathPen
 from fontTools.pens.transformPen import TransformPen
@@ -45,21 +48,15 @@ SVG_NS = "{http://www.w3.org/2000/svg}"
 # BIT's own brand red (--bit-red in BIT/web/app/globals.css). The BIT site's mark is maroon #68152a.
 RED = "#EB2427"
 
-# The word mark's geometry, measured off BIT's bit-wordmark.svg (its letter I is 182.92 tall).
-CAP_HEIGHT_UNITS = 182.92
-CAP_HEIGHT_FONT = 700
-SCALE = CAP_HEIGHT_UNITS / CAP_HEIGHT_FONT
+WORDS = "BITFantasy"
+FONT = Path(__file__).resolve().parent / "fonts" / "Kanit-BlackItalic.ttf"
+# BIT's own logo, measured off its masters: how tall its capitals are, the line they sit on,
+# where the first letter's ink starts, and the room right of the last.
+CAP_HEIGHT = 182.92
 BASELINE_Y = 243.53
-FRAME_HEIGHT = 295
-# Where the second word starts: the origin of the I of IN in the master.
-SECOND_WORD_X = 817.52
-SECOND_WORD = "FANTASY"
-# Font units added after every letter. The designer spaced BIT IN THAT by eye, 21 on average.
-TRACKING = 20
-# The font's own kerning for the pairs in FANTASY (its GPOS table, read once and written here).
-KERNING = {"FA": -10, "AN": 0, "NT": -18, "TA": -14, "AS": -2, "SY": -44}
-# The room right of the last letter, as the master leaves right of its last T.
+WORDS_X = 338.02
 RIGHT_MARGIN = 15.3
+FRAME_HEIGHT = 295
 # The mark-only frame: the molecule's own bounds on whole units, widened by this much a side.
 ICON_MARGIN = 4
 APPLE_ICON_MARGIN = 40
@@ -78,12 +75,35 @@ def path_bounds(d: str) -> tuple[float, float, float, float]:
     return pen.bounds
 
 
-def glyph_path(font: TTFont, char: str, x: float) -> str:
-    """One letter as SVG path data, its origin at (x, BASELINE_Y). A font's y runs up, an SVG's down."""
-    glyphs = font.getGlyphSet()
-    pen = SVGPathPen(glyphs, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
-    glyphs[font.getBestCmap()[ord(char)]].draw(TransformPen(pen, (SCALE, 0, 0, -SCALE, x, BASELINE_Y)))
-    return pen.getCommands()
+def words_paths(text: str) -> list[str]:
+    """The text as SVG path data, a path a letter, spaced and kerned as the font says. The first
+    letter's ink starts at WORDS_X. A font's y runs up, an SVG's down."""
+    font = TTFont(FONT)
+    glyphs, names = font.getGlyphSet(), font.getGlyphOrder()
+    scale = CAP_HEIGHT / font["OS/2"].sCapHeight
+
+    buffer = hb.Buffer()
+    buffer.add_str(text)
+    buffer.guess_segment_properties()
+    hb.shape(hb.Font(hb.Face(hb.Blob.from_file_path(str(FONT)))), buffer)
+
+    placed = []
+    x = 0
+    for info, position in zip(buffer.glyph_infos, buffer.glyph_positions):
+        placed.append((names[info.codepoint], x + position.x_offset))
+        x += position.x_advance
+
+    first = BoundsPen(glyphs)
+    glyphs[placed[0][0]].draw(first)
+    origin = WORDS_X - first.bounds[0] * scale
+
+    paths = []
+    for name, x in placed:
+        pen = SVGPathPen(glyphs, ntos=lambda v: f"{v:.2f}".rstrip("0").rstrip("."))
+        glyphs[name].draw(TransformPen(pen, (scale, 0, 0, -scale, origin + x * scale, BASELINE_Y)))
+        if pen.getCommands():  # a space has no ink
+            paths.append(pen.getCommands())
+    return paths
 
 
 def svg(view_box: str, paths: list[str], title: str) -> str:
@@ -116,23 +136,11 @@ def main() -> None:
     args = parser.parse_args()
 
     (molecule,) = master_paths(f"{args.bit}/web/public/brand/bit-molecule.svg")
-    bit_letters = master_paths(f"{args.bit}/web/public/brand/bit-wordmark.svg")[:3]
-    font = TTFont(f"{args.bit}/web/app/fonts/PiegrafTest-Italic.otf")
-    glyphs, cmap = font.getGlyphSet(), font.getBestCmap()
-
-    # The second word, letter by letter: each origin is the last one plus the letter's advance,
-    # the pair's kerning and the tracking.
-    letters: list[str] = []
-    x = SECOND_WORD_X
-    for i, char in enumerate(SECOND_WORD):
-        letters.append(glyph_path(font, char, x))
-        print(f"  {char}: origin x = {x:.2f}")
-        pair = SECOND_WORD[i : i + 2]
-        x += (glyphs[cmap[ord(char)]].width + KERNING.get(pair, 0) + TRACKING) * SCALE
+    letters = words_paths(WORDS)
 
     right = max(path_bounds(d)[2] for d in letters)
     width = math.ceil(right + RIGHT_MARGIN)
-    logo = svg(f"0 0 {width} {FRAME_HEIGHT}", [molecule, *bit_letters, *letters], "BIT Fantasy")
+    logo = svg(f"0 0 {width} {FRAME_HEIGHT}", [molecule, *letters], "BIT Fantasy")
 
     def mark_svg(margin: int) -> str:
         """The molecule alone in a square frame, centred, with `margin` units of room a side."""
