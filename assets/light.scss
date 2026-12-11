@@ -55,6 +55,6 @@ body.quarto-light {
   --bf-series-10: #111214;
 }
 
-.sourceCode, .bi-github, .darkModeOnly { display: none !important; }
+.sourceCode, .navbar .bi-github, .darkModeOnly { display: none !important; }
 .lightModeOnly { display: block !important; }
 .faux-block { display: block; padding-bottom: 0.4em; }

@@ -55,6 +55,6 @@ body.quarto-dark {
   --bf-series-10: #EDEDEF;
 }
 
-.sourceCode, .bi-github, .darkModeOnly { display: block !important; }
+.sourceCode, .navbar .bi-github, .darkModeOnly { display: block !important; }
 .lightModeOnly { display: none !important; }
 .faux-block { display: block; padding-bottom: 0.4em; }
