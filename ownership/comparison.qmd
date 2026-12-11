@@ -296,7 +296,7 @@ function applyFilters() {
     
     // Check position: a player who plays two matches on either
     return currentFilters.positions.includes('all') ||
-      currentFilters.positions.some(pos => player.position.includes(pos));
+      currentFilters.positions.some(pos => (player.position || '').includes(pos));
   });
   
   // Sort by current adjusted ownership and get top 5
