@@ -38,8 +38,9 @@ main h1:not(.title), main h2, main h3 {
 main p, main ul, main ol { max-width: 72ch; }
 // A long URL breaks onto the next line rather than push a phone's page wider than its screen.
 main p, main li { overflow-wrap: break-word; }
-// A wide equation scrolls inside its own box, for the same reason.
-mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; }
+// A wide equation scrolls inside its own box, for the same reason. The box would trim the top
+// and bottom of a tall one without the padding.
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding-block: 8px; }
 
 a { color: var(--bf-red-ink); text-decoration: none; }
 a:hover { text-decoration: underline; }
