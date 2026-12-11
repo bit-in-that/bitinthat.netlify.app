@@ -304,7 +304,7 @@ function applyFilters() {
   const topN = filteredData.slice(0, currentFilters.numPlayers);
   
   // Get player IDs
-  const topNIds = topN.map(p => p.id);
+  const topNIds = topN.filter(p => Number.isFinite(p.ownership_adjusted_now)).map(p => p.id);
   
   // Update the plot
   updateComparisonPlot(topNIds);
@@ -332,8 +332,11 @@ function updateComparisonPlot(playerIds) {
 
 // Update the Top 5 table
 function updateTopNTable(topNData) {
+  const dash = `<td class="num bf-na">-</td>`;
+  const number = (value, words) => Number.isFinite(value) ? `<td class="num">${words(value)}</td>` : dash;
   // A change shown to two decimals: green up, red down, muted when it rounds to nothing.
   const change = (value) => {
+    if (!Number.isFinite(value)) return dash;
     const text = value.toFixed(2);
     if (Number(text) === 0) return `<td class="num bf-na">0.00%</td>`;
     return value > 0
@@ -358,8 +361,8 @@ function updateTopNTable(topNData) {
             <tr>
               <td>${player.full_name}</td>
               <td>${player.position}</td>
-              <td class="num">$${player.price.toLocaleString("en-AU")}</td>
-              <td class="num">${player.ownership_adjusted_now.toFixed(2)}%</td>
+              ${number(player.price, (price) => `$${price.toLocaleString("en-AU")}`)}
+              ${number(player.ownership_adjusted_now, (owned) => `${owned.toFixed(2)}%`)}
               ${change(player.change_week)}
               ${change(player.percent_change_week * 100)}
             </tr>

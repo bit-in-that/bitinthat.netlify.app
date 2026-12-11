@@ -50,8 +50,7 @@ It runs on a push to `main`, or by hand from the Actions tab.
 Netlify builds nothing itself, so it stays on its free plan, and GitHub's runners are free while the repo is public.
 The workflow needs the `NETLIFY_AUTH_TOKEN` secret, and `_publish.yml` names the Netlify site.
 
-GitHub switches a workflow off after 60 days without a commit to the repo.
-If a publish does not start, look for an "Enable workflow" button on the Actions tab.
+GitHub switched the workflow's old hourly version off for inactivity, so press "Enable workflow" once on the Actions tab.
 
 ## The ownership data
 
@@ -77,7 +76,8 @@ The 2026 files hold every hourly snapshot from 21 January to 20 March 2026, as c
 1. Put the new season's four files in `data/ownership/<season>/`, with the names and columns above.
 2. Run `python dev/ownership_badges.py <season>` to fill in the badges (it needs the BIT app's repo beside this one).
 3. Set `OWNERSHIP_SEASON` in `modules/ownership.R`.
-4. Set `OWNERSHIP_DEFAULT_PLAYER`, just below it, to the player each chart should open on. SuperCoach can renumber its players between seasons, and a chart opens on the most owned player when its list doesn't have the one named.
+4. Set `OWNERSHIP_DEFAULT_PLAYER`, just below it, to the player each chart should open on.
+   SuperCoach can renumber its players between seasons, and a chart opens on the most owned player when its list doesn't have the one named.
 5. Run `quarto render`, then `uv run dev/check_site.py`.
    Open the three ownership pages too, and look at the dates, the first player shown, the badges, and the price buttons on the Compare players page.
 6. Delete the old season's folder from `data/ownership/`.
@@ -85,7 +85,8 @@ The 2026 files hold every hourly snapshot from 21 January to 20 March 2026, as c
 Things that are set for 2026 and may need a look:
 
 - The price buttons on the Compare players page stop at $1,250K (`ownership/comparison.qmd`).
-- `TEAM_SIZE` in `modules/ownership.R` is 30 for both games. The SuperCoach page's own explanation divides by 31.
+- `TEAM_SIZE` in `modules/ownership.R` is 30 for both games.
+  The SuperCoach page's own explanation divides by 31.
 - The pages take a snapshot's day to be the day before it was taken (`ownership_daily` in `modules/ownership.R`), which suited one snapshot each morning.
 
 ### Collecting a season's snapshots
@@ -93,13 +94,17 @@ Things that are set for 2026 and may need a look:
 Nothing in this repo collects snapshots yet.
 In 2026 the data-automation repo did it, with an hourly GitHub Action that read:
 
-- AFL Fantasy: `https://fantasy.afl.com.au/json/fantasy/players.json` - each player's `id`, `firstName`, `lastName`, `position`, `price`, `squadId`, and `ownership` by round id. `rounds.json` beside it lists the rounds.
+- AFL Fantasy: `https://fantasy.afl.com.au/json/fantasy/players.json` - each player's `id`, `firstName`, `lastName`, `position`, `price`, `squadId`, and `ownership` by round id.
+  `rounds.json` beside it lists the rounds.
 - SuperCoach: `https://www.supercoach.com.au/<year>/api/afl/classic/v1/players-cf?year=<year>&round=<round>&embed=player_stats,positions` - each player's `id`, `feed_id`, `first_name`, `last_name`, `positions`, and `player_stats[0].owned` and `.price`.
 
 A job that does the same here should keep three rules:
 
-- Save only `id`, `snapshot_time` and `ownership`. The player lists are written once, and again if prices or positions change.
-- Do not rewrite one file for the whole season on `main` every hour. Every rewrite stays in Git's history for good, and a pre-season of them is about a gigabyte. Save a small file a day, on a branch of its own that is deleted once the season's four files are on `main`.
+- Save only `id`, `snapshot_time` and `ownership`.
+  The player lists are written once, and again if prices or positions change.
+- Do not rewrite one file for the whole season on `main` every hour.
+  Every rewrite stays in Git's history for good, and a pre-season of them is about a gigabyte.
+  Save a small file a day, on a branch of its own that is deleted once the season's four files are on `main`.
 - A commit made by a workflow does not start other workflows, so the publish needs a trigger of its own (`workflow_run`, or a timer).
 
 ## The pricing data

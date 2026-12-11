@@ -44,7 +44,7 @@ ownership_daily <- function(game) {
   ownership_data(game, "snapshots") |>
     mutate(day = as.Date(snapshot_time, tz = "Australia/Sydney")) |>
     filter(snapshot_time == max(snapshot_time), .by = day) |>
-    mutate(completion_percentage = sum(ownership) / (100 * TEAM_SIZE), .by = day) |>
+    mutate(completion_percentage = sum(ownership, na.rm = TRUE) / (100 * TEAM_SIZE), .by = day) |>
     mutate(snapshot_date = day - 1, ownership_adjusted = round(ownership / completion_percentage, 2)) |>
     arrange(id, day) |>
     mutate(ownership_adjusted_diff = c(ownership_adjusted[1], diff(ownership_adjusted)), .by = id)
@@ -90,7 +90,7 @@ write_chart_files <- function(game) {
   # chart keeps to the time between. (AFL Fantasy's stood still for 2026's first five days, when
   # teams were 39% complete.)
   moved <- which(vapply(seq_along(times)[-1], \(i) !identical(ownership[i, ], ownership[i - 1, ]), logical(1))) + 1
-  kept <- seq(min(moved), max(moved))
+  kept <- if (length(moved) < 2) seq_along(times) else seq(min(moved), max(moved))
   times <- times[kept]
   ownership <- ownership[kept, , drop = FALSE]
 
@@ -103,11 +103,11 @@ write_chart_files <- function(game) {
   write_file <- \(x, name) writeLines(jsonlite::toJSON(x, auto_unbox = TRUE, digits = 3, na = "null"), file.path(folder, name), sep = "")
   write_file(list(
     season = OWNERSHIP_SEASON,
-    t = as.integer(times),
-    complete = rowSums(ownership, na.rm = TRUE) / TEAM_SIZE,
+    t = I(as.integer(times)),
+    complete = I(rowSums(ownership, na.rm = TRUE) / TEAM_SIZE),
     players = setNames(lapply(seq_len(nrow(players)), \(i) as.list(players[i, -1])), players$id)
   ), "history.json")
-  for (id in colnames(ownership)) write_file(ownership[, id], paste0(id, ".json"))
+  for (id in colnames(ownership)) write_file(I(ownership[, id]), paste0(id, ".json"))
   writeLines(sources, built_from)
   message(game, ": ", length(times), " snapshots of ", length(ids), " players")
 }

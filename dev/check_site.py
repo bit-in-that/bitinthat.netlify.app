@@ -79,6 +79,10 @@ def main() -> int:
                         page.wait_for_selector(selector, state="attached", timeout=15000)
                     except Exception:
                         found.append(f"no sign of {what} ({selector})")
+                try:
+                    page.wait_for_load_state("networkidle", timeout=5000)
+                except Exception:
+                    pass
                 if page.query_selector(".bf-ticker-failed"):
                     found.append("the ownership numbers didn't load")
                 page.close()
