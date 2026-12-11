@@ -26,7 +26,7 @@ renv.lock  renv/            the R packages the pages need, and their versions
 .github/workflows/          publishing
 ```
 
-Git ignores `_site/` (the built site) and `ownership/json_data/` (the charts' data, rebuilt on every render).
+Git ignores `_site/` (the built site) and `ownership/json_data/` (the charts' data, which a render rebuilds when it has changed).
 
 ## Building it
 
