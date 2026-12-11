@@ -43,7 +43,8 @@ a:hover { text-decoration: underline; }
 // ---- Navbar, menus, footer, contents -----------------------------------------------
 
 .navbar { background: var(--bf-bg); border-bottom: 1px solid var(--bf-hairline); box-shadow: none; min-height: 56px; }
-.navbar-brand img, .navbar-logo { max-height: 26px; width: auto; }
+// On a narrow phone the logo shrinks to the room between the menu and the toggle, never cut off.
+.navbar-brand img, .navbar-logo { max-width: 100%; max-height: 26px; width: auto; }
 .navbar .nav-link { font-size: 14px; font-weight: 500; color: var(--bf-muted-fg); padding: 6px 10px; border-radius: 8px; }
 .navbar .nav-link:hover { color: var(--bf-fg); background: var(--bf-hover); }
 .navbar .nav-link.active { color: var(--bf-fg); font-weight: 600; }
