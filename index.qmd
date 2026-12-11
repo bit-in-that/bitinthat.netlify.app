@@ -3,6 +3,7 @@ title: "BIT Fantasy"
 subtitle: "Data tools for AFL Fantasy and SuperCoach coaches."
 description: "Data analysis for Australian Rules Football."
 toc: false
+body-classes: bf-home
 # filters:
 #   - webr
 ---

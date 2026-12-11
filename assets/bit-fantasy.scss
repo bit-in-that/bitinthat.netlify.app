@@ -16,16 +16,21 @@ body {
   -moz-osx-font-smoothing: grayscale;
 }
 
-h1.title { font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+// Headings wear the logo's font: its own weight for a page's title, a lighter one for the
+// smaller headings, where the logo's would clog.
+$bf-heading-font: "Kanit", $font-family-sans-serif;
+
+h1.title { font-family: $bf-heading-font; font-size: 34px; font-style: italic; font-weight: 900; line-height: 1.15; }
 .subtitle { font-size: 16px; font-weight: 400; color: var(--bf-muted-fg); }
 
 main h1:not(.title) { font-size: 26px; }
 main h2 { font-size: 20px; }
 main h3 { font-size: 16px; }
 main h1:not(.title), main h2, main h3 {
+  font-family: $bf-heading-font;
+  font-style: italic;
   font-weight: 700;
   line-height: 1.25;
-  letter-spacing: -0.01em;
   margin-top: 32px;
   margin-bottom: 12px;
   border-bottom: none;
@@ -651,10 +656,17 @@ main .bf-ticker-keys {
 
 // ---- Home page --------------------------------------------------------------------------
 
-.bf-hero { font-size: 20px; line-height: 1.5; color: var(--bf-muted-fg); max-width: 60ch; margin: 8px 0 32px; }
-.bf-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; margin-bottom: 48px; }
+// Centred from the title down to the cards. The words under the cards are for reading, so they
+// keep their left edge, in a column down the middle. index.qmd puts .bf-home on the page.
+
+.bf-home #title-block-header, .bf-hero, .bf-card { text-align: center; }
+.bf-home #title-block-header p, .bf-home main > section { max-width: 72ch; margin-inline: auto; }
+.bf-home .subtitle { font-family: $bf-heading-font; font-size: 18px; font-style: italic; font-weight: 700; line-height: 1.35; color: var(--bf-fg); text-wrap: balance; }
+.bf-home .description { color: var(--bf-muted-fg); }
+.bf-hero { font-size: 20px; line-height: 1.5; color: var(--bf-muted-fg); max-width: 60ch; margin: 8px auto 32px; text-wrap: balance; }
+.bf-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 48px; }
 .bf-card {
-  display: block;
+  flex: 0 1 268px;
   padding: 16px;
   border: 1px solid var(--bf-hairline-strong);
   border-radius: 12px;
@@ -663,14 +675,15 @@ main .bf-ticker-keys {
   text-decoration: none;
 }
 .bf-card:hover { border-color: var(--bf-red); background: var(--bf-surface); text-decoration: none; }
-.bf-card-title { display: block; font-size: 16px; font-weight: 600; margin-bottom: 4px; }
-.bf-card-text { display: block; font-size: 14px; color: var(--bf-muted-fg); }
+.bf-card-title { display: block; font-family: $bf-heading-font; font-size: 16px; font-style: italic; font-weight: 700; margin-bottom: 4px; }
+.bf-card-text { display: block; font-size: 14px; color: var(--bf-muted-fg); text-wrap: balance; }
 
 // ---- Phones -------------------------------------------------------------------------------
 
 @media (max-width: 768px) {
   h1.title { font-size: 26px; }
-  .bf-cards { grid-template-columns: 1fr; }
+  main h1:not(.title) { font-size: 22px; }
+  .bf-card { flex-basis: 100%; }
   body .Reactable, .bf-table-card { font-size: 14px; }
   body .Reactable .rt-td-inner, .bf-table td { padding: 4px 8px; }
   body .Reactable .rt-th-inner, .bf-table th { padding: 0 8px; }
