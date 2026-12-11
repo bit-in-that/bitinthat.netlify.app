@@ -102,6 +102,7 @@ A job that does the same here should keep three rules:
 
 - Save only `id`, `snapshot_time` and `ownership`.
   The player lists are written once, and again if players are added or prices or positions change.
+  A player his game's list doesn't have is left out of the pages.
 - Do not rewrite one file for the whole season on `main` every hour.
   Every rewrite stays in Git's history for good, and a pre-season of them is about a gigabyte.
   Save a small file a day, on a branch of its own that is deleted once the season's four files are on `main`.
