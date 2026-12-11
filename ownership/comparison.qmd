@@ -9,55 +9,17 @@ include-in-header:
 ---
 
 ```{r}
-
-library(arrow)
-source("../modules/data_automation.R")
-source("../modules/badges.R")
-source("../modules/ticker.R")
 library(dplyr)
 library(htmltools)
-library(purrr)
-library(reactable)
-library(tidyr)
-library(stringr)
-library(scales)
-
+source("../modules/badges.R")
+source("../modules/ownership.R")
+source("../modules/ticker.R")
 ```
 
 
 # Top <span id="topn-page-heading">5</span> Players Comparison
 
 ## Filters
-
-```{r}
-player_data <- read_parquet(data_automation("2026/output/player_data.parquet")) |>
-  mutate(
-    id,
-    label = paste0(first_name, " ", last_name, " || ", position, " || $", comma(price/1000), "K"),
-    # Create position flags
-    is_DEF = if_else(str_detect(position, "DEF"), 1, 0),
-    is_MID = if_else(str_detect(position, "MID"), 1, 0),
-    is_RUC = if_else(str_detect(position, "RUC"), 1, 0),
-    is_FWD = if_else(str_detect(position, "FWD"), 1, 0)
-  )
-
-player_selections_plot <- read_parquet(data_automation("2026/output/player_selections_long.parquet")) |>
-    mutate(
-      direction = if_else(ownership_adjusted_diff>0, "Daily Increase", "Daily Decrease"),
-      snapshot_label = "Snapshot"
-    ) |> 
-    left_join(player_data, by = "id") |> 
-    mutate(
-      snapshot_date = as.Date(snapshot_time, tz = "Australia/Sydney") - 1,
-      full_name = paste(first_name, last_name)
-    ) |> 
-    arrange(desc(price))
-
-# Get price range for defaults
-max_price <- max(player_data$price, na.rm = TRUE)
-min_price <- 0
-
-```
 
 ```{r}
 # Create filter controls
@@ -112,32 +74,9 @@ comparison_ticker("af")
 ### <span id="topn-tab-label">Top 5 Players</span>
 
 ```{r}
-player_selections_table <- player_selections_plot |> 
-  group_by(
-    id, full_name, position, price, is_DEF, is_MID, is_RUC, is_FWD
-  ) |> 
-  mutate(
-    days_ago = max(snapshot_date) - snapshot_date + 1
-  ) |> 
-  summarise(
-    ownership_max = max(ownership),
-    ownership_adjusted_max = max(ownership_adjusted),
-    ownership_adjusted_which_max = which.max(ownership_adjusted),
-    ownership_adjusted_max_date = snapshot_date[ownership_adjusted_which_max],
-    ownership = tail(ownership, 1),
-    ownership_adjusted_now = tail(ownership_adjusted, 1),
-    change_yesterday = tail(ownership_adjusted_diff, 1),
-    change_week = sum(tail(ownership_adjusted_diff, 7)),
-    change_which_max = which.max(abs(tail(ownership_adjusted_diff, -1)))[1] + 1,
-    change_max = ownership_adjusted_diff[change_which_max],
-    change_max_date = snapshot_date[change_which_max],
-    percent_change_yesterday =  last(ownership_adjusted) / nth(ownership_adjusted, -2) - 1,
-    percent_change_week =  last(ownership_adjusted) / nth(ownership_adjusted, -7) - 1,
-    gradient = mean(tail(ownership_adjusted_diff, -1)),
-    .groups = "drop"
-  ) |> 
-  select(-change_which_max, -ownership_adjusted_which_max) |>
-  relocate(ownership, ownership_adjusted_now, .after = "full_name") |> 
+player_selections_table <- ownership_summary(ownership_daily("af")) |>
+  left_join(ownership_players("af"), by = "id") |>
+  select(id, full_name, position, price, ownership_adjusted_now, change_week, percent_change_week) |>
   arrange(desc(ownership_adjusted_now))
 
 # Create a div that will be updated by JavaScript
@@ -261,14 +200,7 @@ $$
   filter: brightness(0.92);
 }
 
-.price-inputs input {
-  padding: 6px;
-  border: 1px solid var(--bf-hairline-strong);
-  border-radius: 8px;
-}
 </style>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/reactable/0.4.4/reactable.min.js"></script>
 
 <script>
 
@@ -365,20 +297,9 @@ function applyFilters() {
       return false;
     }
     
-    // Check position
-    if (currentFilters.positions.includes('all')) {
-      return true;
-    }
-    
-    // Check if player matches any selected position
-    for (let pos of currentFilters.positions) {
-      if (pos === 'DEF' && player.is_DEF === 1) return true;
-      if (pos === 'MID' && player.is_MID === 1) return true;
-      if (pos === 'RUC' && player.is_RUC === 1) return true;
-      if (pos === 'FWD' && player.is_FWD === 1) return true;
-    }
-    
-    return false;
+    // Check position: a player who plays two matches on either
+    return currentFilters.positions.includes('all') ||
+      currentFilters.positions.some(pos => player.position.includes(pos));
   });
   
   // Sort by current adjusted ownership and get top 5

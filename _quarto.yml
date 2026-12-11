@@ -6,12 +6,15 @@ engine: knitr
 project:
   type: website
   output-dir: _site
-  
+
+  # The ownership charts' data, built from data/ownership into ownership/json_data.
+  pre-render: modules/build_chart_files.R
+
   resources:
     - "ownership/json_data/**"
     - "/netlify.toml"
     - "_redirects"
-    - "assets/**"
+    - "/assets/**"
   
   preview: 
     port: 22222

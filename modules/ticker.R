@@ -1,5 +1,5 @@
 # The ownership charts (assets/bf-ticker.js). A page that shows one must load that script in its
-# header, and have modules/badges.R sourced.
+# header, and have modules/badges.R and modules/ownership.R sourced.
 
 # Where ownership-api answers, once it is up: "/api/ownership". Until then the charts draw the
 # snapshots saved in ownership/json_data. See ownership-api/README.md.
@@ -27,9 +27,9 @@ ownership_ticker <- function(game, call) {
   )
 }
 
-# One player's ownership, with a search for any other. player: the id of the one shown first.
-player_ticker <- function(game, player) {
-  ownership_ticker(game, sprintf("o.player = \"%s\"; bfTicker.player(el, o);", player))
+# One player's ownership, with a search for any other.
+player_ticker <- function(game) {
+  ownership_ticker(game, sprintf("o.player = \"%s\"; bfTicker.player(el, o);", OWNERSHIP_DEFAULT_PLAYER[[game]]))
 }
 
 # Several players', drawn by the page: ownershipChart.show(ids, title, note).
