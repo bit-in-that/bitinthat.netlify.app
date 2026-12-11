@@ -34,7 +34,8 @@ ownership_players <- function(game) {
 }
 
 # A row a player a day, from each day's last snapshot, ordered by player then day:
-#   snapshot_date             the day the numbers are for (a snapshot shows the day before's picks)
+#   snapshot_date             the day before the snapshot was taken, in Sydney: the day the pages
+#                             have always given its numbers
 #   completion_percentage     how full teams were: every player's ownership added up, as a share
 #                             of a full game's
 #   ownership_adjusted        his ownership among full teams
