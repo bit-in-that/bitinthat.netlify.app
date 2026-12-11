@@ -145,7 +145,11 @@ nav[role="doc-toc"] a.active { color: var(--bf-fg); border-left-color: var(--bf-
 
 // ---- Buttons and fields ---------------------------------------------------------------
 
+// The flex is for a link dressed as a button (the 404 page's), which would ignore the height.
 .bf-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   height: 36px;
   padding: 0 14px;
   border: 1px solid var(--bf-hairline-strong);
@@ -156,13 +160,13 @@ nav[role="doc-toc"] a.active { color: var(--bf-fg); border-left-color: var(--bf-
   font-weight: 500;
   cursor: pointer;
 }
-.bf-button:hover { background: var(--bf-hover); }
+.bf-button:hover { background: var(--bf-hover); text-decoration: none; }
 .bf-button:active { background: var(--bf-pressed); }
 .bf-button-primary { background: var(--bf-red-fill); color: var(--bf-on-red); border-color: transparent; }
 .bf-button-primary:hover { filter: brightness(0.92); }
 .bf-button:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
 // The height of the fields beside it, for a button in a row of controls.
-.bf-button-compact { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; }
+.bf-button-compact { gap: 6px; height: 32px; padding: 0 12px; }
 .bf-button-ghost { border-color: transparent; background: transparent; }
 .bf-button:focus-visible,
 .bf-icon-button:focus-visible,
