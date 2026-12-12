@@ -5,3 +5,9 @@
 
 /.quarto/
 /_site/
+__pycache__/
+node_modules/
+# Built before every render by modules/build_chart_files.R.
+/ownership/json_data/
+*.rmarkdown
+*.knit.md

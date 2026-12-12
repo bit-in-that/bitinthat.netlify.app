@@ -1,0 +1,112 @@
+<!-- A game's ownership chart and tables. af.qmd and sc.qmd set `game` and include this file. -->
+
+```{r}
+library(dplyr)
+library(htmltools)
+library(reactable)
+source("../modules/badges.R")
+source("../modules/ownership.R")
+source("../modules/ticker.R")
+
+daily <- ownership_daily(game)
+```
+
+
+# Ownership over time
+
+```{r}
+player_ticker(game)
+```
+
+
+## Table
+
+::: {.panel-tabset}
+
+
+### Player Selections
+
+
+```{r}
+# A change takes its colour from the value it shows: one that shows as 0.0% stays
+# neutral, never green or red, and never shows as -0.0%.
+change_class <- \(value) if (is.na(value) || value == 0) "bf-na" else if (value > 0) "bf-pos" else "bf-neg"
+as_shown <- \(x, digits) { x <- round(x, digits); x[!is.na(x) & x == 0] <- 0; x }
+player_selections_table <- ownership_summary(daily) |>
+  inner_join(select(ownership_players(game), id, full_name), by = "id") |>
+  relocate(full_name, .after = id) |>
+  mutate(
+    across(c(change_yesterday, change_week), \(x) as_shown(x, 1)),
+    across(c(percent_change_yesterday, percent_change_week), \(x) as_shown(x, 3))
+  ) |>
+  arrange(desc(ownership))
+
+
+tagList(
+  player_selections_table |>
+    reactable(
+      columns = list(
+        id = colDef(show = FALSE),
+        full_name = colDef(name = "Player", sticky = "left", minWidth = 190, cell = \(cell_value, row_index) {
+          id <- player_selections_table$id[[row_index]]
+          tags$a(cell_value, href = paste0("?playerid=", id, "#plot"))
+        }),
+        ownership = colDef(name = "Official", format = colFormat(digits = 1, suffix = "%")),
+        ownership_adjusted_now = colDef(name = "Adjusted", format = colFormat(digits = 1, suffix = "%")),
+        change_yesterday = colDef(name = "Yesterday", format = colFormat(digits = 1, suffix = "%"),
+          class = change_class),
+        change_week = colDef(name = "Past Week", format = colFormat(digits = 1, suffix = "%"),
+          class = change_class),
+        percent_change_yesterday = colDef(name = "Yesterday %", format = colFormat(percent = TRUE, digits = 1),
+          class = change_class),
+        percent_change_week = colDef(name = "Past Week %", format = colFormat(percent = TRUE, digits = 1),
+          class = change_class)
+      ),
+      columnGroups = list(
+        colGroup(name = "Current Ownership", columns = c("ownership", "ownership_adjusted_now")),
+        colGroup(name = "Change Yesterday", columns = c("change_yesterday", "percent_change_yesterday")),
+        colGroup(name = "Change Past Week", columns = c("change_week", "percent_change_week"))
+      ),
+      filterable = TRUE,
+      defaultPageSize = 10,
+      pagination = TRUE,
+      elementId = "player-selections-table"
+    ),
+  tags$div(
+    class = "bf-table-actions",
+    tags$script(HTML("var currentPageSize = 10;")),
+    tags$button(
+      "Show 10 more",
+      class = "bf-button",
+      onclick = "
+        currentPageSize += 10;
+        Reactable.getInstance('player-selections-table').setPageSize(currentPageSize);
+      "
+    )
+  )
+)
+
+
+```
+
+### Fantasy Coaches
+
+```{r}
+
+daily |>
+  distinct(snapshot_date, completion_percentage) |>
+  arrange(desc(snapshot_date)) |>
+  reactable(
+    columns = list(
+      snapshot_date = colDef(name  = "Date"),
+      completion_percentage = colDef(name = "Completion ", format = colFormat(percent = TRUE, digits = 1))
+    ),
+    filterable = TRUE
+  )
+
+
+```
+
+
+
+:::
