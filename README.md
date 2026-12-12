@@ -79,7 +79,7 @@ The 2026 files hold every hourly snapshot from 21 January to 20 March 2026, as c
 4. Set `OWNERSHIP_DEFAULT_PLAYER`, just below it, to the player each chart should open on.
    SuperCoach can renumber its players between seasons, and a chart opens on the most owned player when its list doesn't have the one named.
 5. Run `quarto render`, then `uv run dev/check_site.py`.
-   Open the three ownership pages too, and look at the dates, the first player shown, the badges, and the price buttons on the Compare players page.
+   Open the three ownership pages too, and look at the dates, the first player shown, the badges, and the price bands on the Compare players page.
 6. Delete the old season's folder from `data/ownership/`.
 
 Things that are set for 2026 and may need a look:

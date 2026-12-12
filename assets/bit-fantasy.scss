@@ -548,8 +548,8 @@ html.bf-pane-open { overflow: hidden; }
 .bf-ticker-mark circle { fill: currentColor; stroke: var(--bf-bg); stroke-width: 2; }
 
 // A line in its club's main colour (assets/bf-ticker.js sets --main and --other; the dark theme
-// draws a main too dark to see there in the club's other colour). A club's second player has
-// his line dashed, its third dotted.
+// draws a main too dark to see there in the club's other colour). A line drawn the same colour
+// as an earlier one, on either theme, is dashed or dotted (bf-ticker.js's compare() picks which).
 .bf-ticker-club { --line: var(--main); color: var(--line); }
 .bf-ticker-line.is-dashed { stroke-dasharray: 7 5; stroke-linecap: butt; }
 .bf-ticker-line.is-dotted { stroke-dasharray: 0.01 5; stroke-width: 3; }
