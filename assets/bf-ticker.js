@@ -1,18 +1,18 @@
 // The ownership charts, drawn like a share price: the number now, how far it has moved over the
 // range picked, its line, and the change in each stretch of time underneath.
 //
-//   bfTicker.player(el, { data, live, player })    one player, with a search for the others
-//   bfTicker.compare(el, { data, live })           several; its show(ids, title, note) draws them
+//   bfTicker.player(el, { data, player })    one player, with a search for the others
+//   bfTicker.compare(el, { data })           several; its show(ids, title, note) draws them, and
+//                                            listen(fn) tells fn the figures each time it draws
 //
-//   data: the folder of saved snapshots (dev/ownership_history.R writes it)
-//   live: where ownership-api serves the same files with the number now on the end; null without it
+//   data: the folder of snapshots (modules/ownership.R writes it)
 //
-// Every colour is the stylesheet's (assets/bit-fantasy.scss), so a change of theme needs nothing here.
+// Every colour is the stylesheet's (assets/bit-fantasy.scss), so a change of theme needs nothing
+// here, but for the clubs' colours (window.BF_BADGES.lines), which the stylesheet places.
 (function () {
   "use strict";
 
   var HOUR = 3600, DAY = 24 * HOUR;
-  var LIVE_EVERY = 60 * 1000;
   // span: how far back a range goes. bar: how long each bar under the line covers.
   var RANGES = [
     { key: "1D", span: DAY, words: "Past day", bar: HOUR, bars: "Change each hour" },
@@ -92,28 +92,18 @@
     });
   }
 
-  // A game's snapshots: live where there is a live source and it answers, else the saved ones.
+  // A game's snapshots.
   function loadGame(o) {
-    function from(base) {
-      return getJson(base + "/history.json").then(function (history) { return makeGame(base, history); });
-    }
-    return o.live ? from(o.live).catch(function () { return from(o.data); }) : from(o.data);
+    return getJson(o.data + "/history.json").then(function (history) { return makeGame(o.data, history); });
   }
 
   function makeGame(base, history) {
-    var saved = history.t.length, times = history.t, complete = history.complete, fetched = {}, players = {};
+    var times = history.t, complete = history.complete, fetched = {}, players = {};
     // Only the players somebody could own.
     Object.keys(history.players).forEach(function (id) {
       if (history.players[id].own !== null) players[id] = history.players[id];
     });
-    // The number now is one more snapshot: every player's ownership, as the list has it.
-    if (history.now) {
-      var total = Object.values(players).reduce(function (sum, p) { return sum + p.own; }, 0);
-      times = times.concat(history.now);
-      complete = complete.concat(total / 30);
-    }
     return {
-      live: Boolean(history.now),
       times: times,
       complete: complete,
       players: players,
@@ -127,7 +117,7 @@
         return fetched[id].then(function (own) {
           var last = null;
           var official = times.map(function (t, i) {
-            var value = i < saved ? own[i] : players[id].own;
+            var value = own[i];
             if (value !== null && value !== undefined) last = value;
             return last;
           });
@@ -159,7 +149,7 @@
     var times = game.times, last = times.length - 1;
     var start = Math.min.apply(null, lists.map(firstOf));
     var from = Math.max(times[start], times[last] - range.span);
-    return { times: times, live: game.live, range: range, from: from, to: times[last],
+    return { times: times, range: range, from: from, to: times[last],
              first: Math.max(start, indexAt(times, from)), last: last };
   }
 
@@ -239,11 +229,66 @@
     return '<line class="' + name + '" x1="' + x1 + '" y1="' + y1 + '" x2="' + x2 + '" y2="' + y2 + '"/>';
   }
 
+  // ---- Club colours ----
+
+  // A colour's relative luminance, as the contrast rules of WCAG reckon it.
+  function luminance(hex) {
+    var n = parseInt(hex.slice(1), 16);
+    return [n >> 16, (n >> 8) & 255, n & 255].reduce(function (sum, c, i) {
+      c /= 255;
+      return sum + [0.2126, 0.7152, 0.0722][i] * (c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+    }, 0);
+  }
+
+  // The colours of a player's club (modules/badges.R's CLUB_LINES), or null. A main colour too
+  // dark to stand 3:1 off the dark theme's page is deep: the dark theme draws the other instead.
+  function clubLine(key) {
+    var club = key ? key.slice(0, key.lastIndexOf("_")) : "", colours = window.BF_BADGES.lines[club];
+    return colours ? { club: club, main: colours[0], other: colours[1], deep: luminance(colours[0]) < 0.11, pattern: "" } : null;
+  }
+
+  // The attributes that paint something in a club's colour: name its own classes.
+  function paint(club, name) {
+    return ' class="' + name + " bf-ticker-club" + (club.deep ? " is-deep" : "") + club.pattern +
+      '" style="--main: ' + club.main + "; --other: " + club.other + '"';
+  }
+
+  // Spread labels of a size along a line, each as near its own place as it can be without
+  // overlapping another or leaving low to high. places: their wanted middles, in any order.
+  function spread(places, size, low, high) {
+    var order = places.map(function (place, i) { return i; }).sort(function (a, b) { return places[a] - places[b]; });
+    var groups = order.map(function (i) { return { members: [i] }; }), merged = true;
+    function settle(group) {
+      var mean = group.members.reduce(function (sum, i) { return sum + places[i]; }, 0) / group.members.length;
+      group.top = Math.max(low, Math.min(high - group.members.length * size, mean - group.members.length * size / 2));
+    }
+    groups.forEach(settle);
+    while (merged) {
+      merged = false;
+      for (var g = 0; g + 1 < groups.length; g++) {
+        if (groups[g].top + groups[g].members.length * size > groups[g + 1].top + 0.01) {
+          groups[g].members = groups[g].members.concat(groups.splice(g + 1, 1)[0].members);
+          settle(groups[g]);
+          merged = true;
+          break;
+        }
+      }
+    }
+    var out = [];
+    groups.forEach(function (group) {
+      group.members.forEach(function (i, n) { out[i] = group.top + (n + 0.5) * size; });
+    });
+    return out;
+  }
+
   // Draws a view: windowOf()'s, with lines [{ values, colour, faded }] and, for one player, bars
-  // and way ("is-up", "is-down" or "is-flat"). onPoint(index) hears which snapshot is pointed
-  // at, or null, and answers in words.
+  // and way ("is-up", "is-down" or "is-flat"). A line may instead have a club (clubLine()) and
+  // its player's badge, which stands by the line where it is pointed at, else where it ends.
+  // onPoint(index) hears which snapshot is pointed at, or null, and answers in words.
   function makePlot(host, onPoint) {
     var v = null, x = null, y = null, mark = null, at = null, fill = "bf-ticker-fill-" + (++count);
+    // How wide the lines run, and how tall the plot and its badges are.
+    var plotWidth = 0, plotHeight = 0, tagSize = 0;
     host.className = "bf-ticker-plot";
     host.tabIndex = 0;
     host.setAttribute("role", "slider");
@@ -255,11 +300,18 @@
       var width = w - gutter(w), height = narrow(w) ? 220 : 300;
       var base = height + LABELS, total = base + (v.bars ? STRIP : 0);
 
+      // The badges at the lines' ends stand in a column of their own, between the lines and the
+      // percentages, each a little smaller when there are many.
+      var tagged = v.lines.filter(function (l) { return l.badge; }).length;
+      tagSize = tagged ? Math.max(16, Math.min(24, Math.floor(height / tagged) - 2)) : 0;
+      plotWidth = width - (tagged ? Math.ceil(tagSize * 658.43 / 920.64) + 26 : 0);
+      plotHeight = height;
+
       var shown = [];
       v.lines.forEach(function (l) { shown = shown.concat(known(l.values.slice(v.first, v.last + 1))); });
       var scale = yScale(Math.min.apply(null, shown), Math.max.apply(null, shown), height);
       y = scale.y;
-      x = function (t) { return (Math.max(t, v.from) - v.from) / (v.to - v.from) * width; };
+      x = function (t) { return (Math.max(t, v.from) - v.from) / (v.to - v.from) * plotWidth; };
 
       var grid = "", words = "";
       scale.ticks.forEach(function (tick) {
@@ -267,30 +319,43 @@
         grid += line(0, up, w, up, "bf-ticker-rule");
         words += '<text x="' + (width + 10) + '" y="' + (up + 18) + '">' + scale.words(tick) + "</text>";
       });
-      xTicks(v, width).forEach(function (tick) {
+      xTicks(v, plotWidth).forEach(function (tick) {
         var along = Math.round(x(tick.t)) + 0.5;
         grid += line(along, 0, along, base - 2, "bf-ticker-rule");
         words += '<text x="' + (along + 8) + '" y="' + (height + 21) + '">' + tick.words + "</text>";
       });
       grid += line(width + 0.5, 0, width + 0.5, base - 2, "bf-ticker-rule") + line(0, height + 0.5, w, height + 0.5, "bf-ticker-axis");
 
+      // The faded lines go under the others.
       var drawn = "", ends = "";
-      v.lines.forEach(function (l) {
-        var points = [], colour = l.colour ? ' style="color: var(' + l.colour + ')"' : "", faded = l.faded ? " is-faded" : "";
-        for (var i = v.first; i <= v.last; i++) {
-          if (l.values[i] !== null) points.push(x(v.times[i]).toFixed(1) + "," + y(l.values[i]).toFixed(1));
-        }
-        var path = "M" + points.join("L"), start = points[0].split(","), end = points[points.length - 1].split(",");
-        if (v.bars) {
-          drawn += '<path class="bf-ticker-area" fill="url(#' + fill + ')" d="' + path + "L" + end[0] + "," + height + "L" + start[0] + "," + height + 'Z"/>' +
-            line(0, start[1], width, start[1], "bf-ticker-start");
-        }
-        drawn += '<path class="bf-ticker-line' + faded + '"' + colour + ' d="' + path + '"/>';
-        ends += '<g class="bf-ticker-end' + faded + (v.live ? " is-live" : "") + '"' + colour + ">" +
-          '<circle class="bf-ticker-pulse" cx="' + end[0] + '" cy="' + end[1] + '" r="4"/>' +
-          '<circle cx="' + end[0] + '" cy="' + end[1] + '" r="' + (v.bars ? 4 : 3) + '"/></g>';
-      });
+      v.lines.map(function (l, n) { return n; })
+        .sort(function (a, b) { return (v.lines[b].faded ? 1 : 0) - (v.lines[a].faded ? 1 : 0) || a - b; })
+        .forEach(function (n) {
+          var l = v.lines[n], points = [], faded = l.faded ? " is-faded" : "";
+          var colour = l.colour ? ' style="color: var(' + l.colour + ')"' : "";
+          for (var i = v.first; i <= v.last; i++) {
+            if (l.values[i] !== null) points.push(x(v.times[i]).toFixed(1) + "," + y(l.values[i]).toFixed(1));
+          }
+          var path = "M" + points.join("L"), start = points[0].split(","), end = points[points.length - 1].split(",");
+          if (v.bars) {
+            drawn += '<path class="bf-ticker-area" fill="url(#' + fill + ')" d="' + path + "L" + end[0] + "," + height + "L" + start[0] + "," + height + 'Z"/>' +
+              line(0, start[1], width, start[1], "bf-ticker-start");
+          }
+          drawn += "<path" + (l.club ? paint(l.club, "bf-ticker-line" + faded) : ' class="bf-ticker-line' + faded + '"' + colour) + ' d="' + path + '"/>';
+          ends += "<g" + (l.club ? paint(l.club, "bf-ticker-end" + faded) : ' class="bf-ticker-end' + faded + '"' + colour) + ">" +
+            '<circle cx="' + end[0] + '" cy="' + end[1] + '" r="' + (v.bars ? 4 : 3) + '"/></g>';
+        });
       drawn += ends;
+
+      // The badges, and the leaders that join one to its line when the others push it off level
+      // (placeTags() puts them where they go).
+      var labels = "";
+      v.lines.forEach(function (l) {
+        if (!l.badge) return;
+        var faded = l.faded ? " is-faded" : "";
+        drawn += "<path" + paint(l.club, "bf-ticker-leader" + faded) + "/>";
+        labels += '<span class="bf-ticker-tag' + faded + '" style="height: ' + tagSize + 'px">' + badge(l.badge) + "</span>";
+      });
 
       if (v.bars) {
         var middle = Math.round(base + 20 + (STRIP - 20) / 2) + 0.5, reach = (STRIP - 24) / 2;
@@ -312,8 +377,10 @@
         '<defs><linearGradient id="' + fill + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-opacity="0.3"/><stop offset="1" stop-opacity="0"/></linearGradient></defs>' +
         grid + words + drawn +
         '<g class="bf-ticker-mark" visibility="hidden">' + line(0, 0, 0, height, "bf-ticker-cross") +
-        v.lines.map(function (l) { return "<circle" + (l.colour ? ' style="color: var(' + l.colour + ')"' : "") + ' r="5"/>'; }).join("") +
-        "</g></svg>";
+        v.lines.map(function (l) {
+          return "<circle" + (l.club ? paint(l.club, "") : l.colour ? ' style="color: var(' + l.colour + ')"' : "") + ' r="5"/>';
+        }).join("") +
+        "</g></svg>" + (labels ? '<div class="bf-ticker-tags" aria-hidden="true">' + labels + "</div>" : "");
       mark = host.querySelector(".bf-ticker-mark");
       host.setAttribute("aria-valuemin", v.first);
       host.setAttribute("aria-valuemax", v.last);
@@ -334,13 +401,39 @@
           circle.setAttribute("cy", value === null ? 0 : y(value));
         });
       }
+      placeTags();
       host.setAttribute("aria-valuenow", at === null ? v.last : at);
       host.setAttribute("aria-valuetext", onPoint(at));
     }
 
+    // Stand each badge just right of where its line is pointed at, or of where it ends, as
+    // level with its line as the others let it be, with a leader to the line when it can't be.
+    function placeTags() {
+      var tags = host.querySelectorAll(".bf-ticker-tag"), leaders = host.querySelectorAll(".bf-ticker-leader");
+      if (!tags.length) return;
+      var i = at === null ? v.last : at, along = x(v.times[i]), left = along + 18, shown = [], places = [];
+      v.lines.filter(function (l) { return l.badge; }).forEach(function (l, n) {
+        var value = l.values[i];
+        tags[n].style.visibility = value === null ? "hidden" : "";
+        leaders[n].removeAttribute("d");
+        if (value !== null) {
+          shown.push(n);
+          places.push(y(value));
+        }
+      });
+      spread(places, tagSize + 2, 0, plotHeight).forEach(function (middle, k) {
+        var n = shown[k], place = places[k];
+        tags[n].style.left = left + "px";
+        tags[n].style.top = (middle - tagSize / 2).toFixed(1) + "px";
+        if (Math.abs(middle - place) >= 3) {
+          leaders[n].setAttribute("d", "M" + (along + 5) + "," + place.toFixed(1) + "L" + (left - 3) + "," + middle.toFixed(1));
+        }
+      });
+    }
+
     host.addEventListener("pointermove", function (event) {
       if (!mark) return;
-      var w = host.clientWidth, along = (event.clientX - host.getBoundingClientRect().left) / (w - gutter(w));
+      var along = (event.clientX - host.getBoundingClientRect().left) / plotWidth;
       var t = v.from + along * (v.to - v.from);
       var i = indexAt(v.times, t);
       if (i < v.last && v.times[i + 1] - t < t - v.times[i]) i++;
@@ -476,22 +569,12 @@
 
   function statusHtml(game) {
     var last = game.times[game.times.length - 1];
-    return game.live ? '<span class="bf-ticker-live"></span>Live, ' + zoneWords(last) : "Last updated " + dayWords(last) + " " + calendar(last).year + ", " + zoneWords(last);
+    return "Last updated " + dayWords(last) + " " + calendar(last).year + ", " + zoneWords(last);
   }
   function rangeWords(v) { return v.range.span === Infinity ? "Since " + dayWords(v.from) : v.range.words; }
   function failed(el, error) {
     console.error(error);
     el.innerHTML = '<p class="bf-ticker-failed">The ownership numbers didn\'t load. Check your connection and reload the page.</p>';
-  }
-
-  // Keep a live game's number up to date while the page is being looked at, but not while a
-  // snapshot is being pointed at: drawing again would lose it.
-  function keepLive(el, o, game, onGame) {
-    if (!game.live) return;
-    setInterval(function () {
-      var pointing = el.querySelector('.bf-ticker-mark[visibility="visible"]');
-      if (!document.hidden && !pointing) loadGame(o).then(onGame).catch(function () {});
-    }, LIVE_EVERY);
   }
 
   // ---- One player ----
@@ -568,15 +651,19 @@
         var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
         el.scrollIntoView({ behavior: still ? "auto" : "smooth" });
       });
-      keepLive(el, o, game, function (next) { game = next; return choose(asked); });
-      return choose(game.players[wanted] ? wanted : o.player);
+      // He opens on the player in the address, else the page's own choice, else the most owned.
+      var listed = [wanted, o.player].filter(function (id) { return game.players[id]; });
+      return choose(listed.length ? listed[0] : Object.keys(game.players).reduce(function (most, id) {
+        return game.players[id].own > game.players[most].own ? id : most;
+      }));
     }).catch(function (error) { failed(el, error); });
   }
 
   // ---- Several players ----
 
   function compare(el, o) {
-    var loading = null, game = null, all = [], v = null, alone = null, asked = null, range = RANGES[RANGES.length - 1];
+    var loading = null, game = null, all = [], clubs = [], v = null, alone = null, asked = null, range = RANGES[RANGES.length - 1];
+    var listeners = [];
     el.classList.add("bf-ticker");
     el.innerHTML =
       '<div class="bf-ticker-top"><div class="bf-ticker-name"><div><span class="bf-ticker-title"></span><span class="bf-ticker-sub"></span></div></div></div>' +
@@ -602,9 +689,18 @@
     function draw() {
       v = windowOf(game, all.map(function (series) { return series.values; }), range);
       v.lines = all.map(function (series, n) {
-        return { values: series.values, colour: "--bf-series-" + (n + 1), faded: alone !== null && alone !== series.id };
+        return { values: series.values, colour: "--bf-series-" + (n + 1), club: clubs[n], badge: clubs[n] && series.player.badge,
+                 faded: alone !== null && alone !== series.id };
       });
       plot(v);
+      // Each player's adjusted ownership at the end of the range, and how far it moved over it.
+      var moves = {};
+      all.forEach(function (series) {
+        var now = series.values[v.last], start = known(series.values.slice(v.first))[0];
+        moves[series.id] = now === null || start === undefined ? null :
+          { now: now, change: now - start, percent: 100 * (now - start) / start };
+      });
+      listeners.forEach(function (listener) { listener({ range: range, moves: moves }); });
     }
 
     // Draw one player's line alone, the others faded behind it; or, again, all of them.
@@ -617,18 +713,7 @@
     }
 
     function load() {
-      loading = loading || loadGame(o).then(function (loaded) {
-        game = loaded;
-        keepLive(el, o, game, function (next) {
-          game = next;
-          return Promise.all(all.map(function (series) { return game.series(series.id); })).then(function (fresh) {
-            if (fresh.map(function (series) { return series.id; }).join() !== asked) return;
-            all = fresh;
-            part("status").innerHTML = statusHtml(game);
-            draw();
-          });
-        });
-      });
+      loading = loading || loadGame(o).then(function (loaded) { game = loaded; });
       return loading;
     }
 
@@ -640,12 +725,34 @@
         if (asking !== asked) return;
         all = loaded;
         alone = null;
+        // Each line in its club's colour. A line drawn the exact colour of an earlier one, on
+        // either theme, takes the first of solid, dashed and dotted none of those has (cycling
+        // when all three are taken): a club's own players, and clubs that share a colour
+        // (Collingwood and Richmond black on the light theme, Collingwood and Geelong white on
+        // the dark), tell apart away from their badges.
+        var patterns = ["", " is-dashed", " is-dotted"], drawn = [];
+        clubs = all.map(function (series) {
+          var club = clubLine(series.player.badge);
+          if (club) {
+            var line = { light: club.main.toLowerCase(), dark: (club.deep ? club.other : club.main).toLowerCase() };
+            var taken = drawn.filter(function (earlier) {
+              return earlier.light === line.light || earlier.dark === line.dark;
+            }).map(function (earlier) { return earlier.pattern; });
+            line.pattern = patterns.filter(function (pattern) { return taken.indexOf(pattern) < 0; })[0];
+            if (line.pattern === undefined) line.pattern = patterns[taken.length % 3];
+            club.pattern = line.pattern;
+            drawn.push(line);
+          }
+          return club;
+        });
         part("title").textContent = title;
         part("sub").textContent = note || "";
         part("status").innerHTML = statusHtml(game);
         keys.innerHTML = all.map(function (series, n) {
-          return '<li><button type="button" aria-pressed="false" style="--key: var(--bf-series-' + (n + 1) + ')">' +
-            '<span class="bf-ticker-swatch"></span>' + badge(series.player.badge) + '<span class="bf-ticker-found">' + esc(series.player.name) + "</span>" +
+          var swatch = clubs[n] ? "<span" + paint(clubs[n], "bf-ticker-swatch") + "></span>" :
+            '<span class="bf-ticker-swatch" style="--line: var(--bf-series-' + (n + 1) + ')"></span>';
+          return '<li><button type="button" aria-pressed="false">' + swatch + badge(series.player.badge) +
+            '<span class="bf-ticker-found">' + esc(series.player.name) + "</span>" +
             '<span class="bf-ticker-figures"></span></button></li>';
         }).join("");
         Array.from(keys.children).forEach(function (item, n) {
@@ -654,7 +761,9 @@
         draw();
       }).catch(function (error) { failed(el, error); });
     }
-    return { show: show };
+    // listen(fn): fn hears, each time the chart draws, its range and moves: by player id, his
+    // adjusted ownership at the end of the range and its change over it (null if not listed).
+    return { show: show, listen: function (listener) { listeners.push(listener); } };
   }
 
   window.bfTicker = { player: player, compare: compare };

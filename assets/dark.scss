@@ -18,7 +18,6 @@ $headings-font-weight: 700 !default;
 body.quarto-dark {
   --bf-bg: #0A0A0B;
   --bf-surface: #141416;
-  --bf-sunken: #1C1C1F;
   --bf-fg: #EDEDEF;
   --bf-muted-fg: #A3A3AD;
   --bf-red: #EB2427;
@@ -56,6 +55,9 @@ body.quarto-dark {
   --bf-series-10: #EDEDEF;
 }
 
-.sourceCode, .bi-github, .darkModeOnly { display: block !important; }
+// A club's main colour too dark to see on this page gives way to its other.
+body.quarto-dark .bf-ticker-club.is-deep { --line: var(--other); }
+
+.sourceCode, .navbar .bi-github, .darkModeOnly { display: block !important; }
 .lightModeOnly { display: none !important; }
 .faux-block { display: block; padding-bottom: 0.4em; }

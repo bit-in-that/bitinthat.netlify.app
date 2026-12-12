@@ -139,6 +139,12 @@ nav[role="doc-toc"] a.active { color: var(--bf-fg); border-left-color: var(--bf-
 .bf-controls input[type="search"] { width: 240px; max-width: 100%; }
 .bf-count { margin-left: auto; font-size: 12px; color: var(--bf-muted-fg); font-variant-numeric: tabular-nums; }
 
+// On a phone, a row of options too long for the screen scrolls sideways rather than wrapping.
+@media (max-width: 767.98px) {
+  .bf-controls .bf-segmented { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .bf-controls .bf-segmented::-webkit-scrollbar { display: none; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .panel-tabset .nav-tabs .nav-link, .bf-segmented button { transition: none; }
 }
@@ -176,8 +182,7 @@ main select,
 main input[type="text"],
 .bf-pane input[type="text"],
 main input[type="search"],
-main input[type="number"],
-.selectize-input {
+main input[type="number"] {
   height: 32px;
   padding: 0 10px;
   border: 1px solid var(--bf-hairline-strong);
@@ -186,27 +191,6 @@ main input[type="number"],
   color: var(--bf-fg);
   font-size: 14px;
 }
-
-body .selectize-control .selectize-input,
-body .selectize-control .selectize-input.full {
-  height: 36px;
-  padding: 6px 10px;
-  border: 1px solid var(--bf-hairline-strong) !important;
-  border-radius: 8px;
-  background: var(--bf-bg) !important;
-  color: var(--bf-fg) !important;
-  font-size: 14px;
-  box-shadow: none !important;
-}
-body .selectize-control .selectize-input input { color: var(--bf-fg) !important; }
-body .selectize-dropdown {
-  background: var(--bf-bg) !important;
-  color: var(--bf-fg) !important;
-  border: 1px solid var(--bf-hairline-strong) !important;
-  border-radius: 8px;
-  font-size: 14px;
-}
-body .selectize-dropdown .active { background: var(--bf-chosen) !important; color: var(--bf-fg) !important; }
 
 pre.sourceCode, div.sourceCode { background: var(--bf-surface); border: 1px solid var(--bf-hairline); border-radius: 12px; font-size: 13px; }
 
@@ -279,9 +263,7 @@ body .Reactable .rt-tbody .rt-tr-group:last-child { border-bottom: none; }
 .bf-table tbody tr:last-child { border-bottom: none; }
 
 body .Reactable .rt-tbody .rt-tr:hover,
-body .Reactable .rt-tbody .rt-tr.rt-tr-striped,
 .bf-table tbody tr:hover { background-color: var(--bf-surface); }
-body .Reactable .rt-tbody .rt-tr.rt-tr-striped:not(:hover) { background-color: transparent; }
 
 .bf-table .num, .bf-table th.num { text-align: right; }
 
@@ -319,9 +301,6 @@ body .Reactable.bf-driven .rt-tr-filters { display: none; }
 .bf-pos { color: var(--bf-pos); }
 .bf-neg { color: var(--bf-neg); }
 .bf-na { color: var(--bf-muted-fg); }
-.bf-muted { color: var(--bf-muted-fg); }
-// A column of notes: smaller, and free to wrap, so it never pushes the table wide.
-body .Reactable .bf-note-cell .rt-td-inner, .bf-table .bf-note-cell { font-size: 14px; white-space: normal; }
 
 .bf-table-actions { text-align: center; margin-top: 12px; }
 .bf-table-note { margin-top: 8px; font-size: 12px; color: var(--bf-muted-fg); max-width: 72ch; }
@@ -335,7 +314,6 @@ body .Reactable .bf-note-cell .rt-td-inner, .bf-table .bf-note-cell { font-size:
 .bf-badge svg { position: absolute; inset: 0; pointer-events: none; }
 .bf-badge-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
 .bf-logo { height: 16px; width: auto; aspect-ratio: 1348 / 450; flex: none; vertical-align: -3px; }
-.bf-club { display: inline-flex; align-items: center; gap: 6px; }
 .rt-td-inner > .bf-logo, td > .bf-logo { display: block; margin: 2px auto; }
 
 // A table of players with their badges, as BIT's stats tables draw them: a 28px badge and
@@ -549,12 +527,11 @@ html.bf-pane-open { overflow: hidden; }
 .bf-ticker-change { font-size: 20px; font-weight: 600; }
 .bf-ticker-when { min-height: 24px; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--bf-muted-fg); }
 .bf-ticker-status { min-height: 20px; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--bf-muted-fg); }
-.bf-ticker-live { display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--bf-red); }
 
 .bf-ticker-controls { padding: 16px 0 12px; }
 
 // As tall as the plot will be, so the page doesn't move when it draws.
-.bf-ticker-plot { min-height: 330px; cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.bf-ticker-plot { position: relative; min-height: 330px; cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 .bf-ticker-one .bf-ticker-plot { min-height: 392px; }
 .bf-ticker-plot svg { display: block; overflow: visible; }
 .bf-ticker-plot text { fill: var(--bf-fg); font-size: 14px; font-weight: 600; }
@@ -565,14 +542,23 @@ html.bf-pane-open { overflow: hidden; }
 .bf-ticker-plot stop { stop-color: currentColor; }
 .bf-ticker-start { stroke: currentColor; stroke-dasharray: 2 5; opacity: 0.5; }
 .bf-ticker-end circle { fill: currentColor; }
-.bf-ticker-pulse { visibility: hidden; transform-box: fill-box; transform-origin: center; }
-.is-live .bf-ticker-pulse { visibility: visible; animation: bf-ticker-pulse 2s ease-out infinite; }
-.is-live.is-faded .bf-ticker-pulse { visibility: hidden; }
 .bf-ticker-plot .is-faded { opacity: 0.18; }
 .bf-ticker-plot rect { fill: currentColor; }
 .bf-ticker-cross { stroke: var(--bf-muted-fg); }
 .bf-ticker-mark circle { fill: currentColor; stroke: var(--bf-bg); stroke-width: 2; }
-@keyframes bf-ticker-pulse { from { opacity: 0.6; } to { opacity: 0; transform: scale(4); } }
+
+// A line in its club's main colour (assets/bf-ticker.js sets --main and --other; the dark theme
+// draws a main too dark to see there in the club's other colour). A line drawn the same colour
+// as an earlier one, on either theme, is dashed or dotted (bf-ticker.js's compare() picks which).
+.bf-ticker-club { --line: var(--main); color: var(--line); }
+.bf-ticker-line.is-dashed { stroke-dasharray: 7 5; stroke-linecap: butt; }
+.bf-ticker-line.is-dotted { stroke-dasharray: 0.01 5; stroke-width: 3; }
+.bf-ticker-leader { fill: none; stroke: var(--line); stroke-width: 1.25; stroke-linecap: round; }
+
+// The players' badges at their lines' ends.
+.bf-ticker-tags { position: absolute; inset: 0; pointer-events: none; }
+.bf-ticker-tag { position: absolute; display: flex; }
+.bf-ticker-tag .bf-badge { height: 100%; }
 
 .bf-ticker-stats {
   display: grid;
@@ -618,7 +604,9 @@ main .bf-ticker-keys {
 .bf-ticker-keys button:hover { background: var(--bf-hover); }
 .bf-ticker-keys button[aria-pressed="true"] { background: var(--bf-pressed); }
 .bf-ticker-keys .bf-badge { height: 26px; }
-.bf-ticker-swatch { flex: none; width: 14px; height: 4px; border-radius: 2px; background: var(--key); }
+.bf-ticker-swatch { flex: none; width: 16px; height: 4px; border-radius: 2px; background: var(--line); }
+.bf-ticker-swatch.is-dashed { border-radius: 0; background: repeating-linear-gradient(90deg, var(--line) 0 7px, transparent 7px 9px); }
+.bf-ticker-swatch.is-dotted { border-radius: 0; background: radial-gradient(circle, var(--line) 1.5px, transparent 2px) 0 50% / 5px 4px; }
 .bf-ticker-keys .bf-ticker-figures { gap: 10px; }
 .bf-ticker-keys .bf-ticker-value { font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: 0; }
 .bf-ticker-keys .bf-ticker-change { min-width: 56px; font-size: 14px; font-weight: 500; text-align: right; }
@@ -653,10 +641,6 @@ main .bf-ticker-keys {
 @container bf-ticker (max-width: 299.98px) {
   .bf-ticker-stats { grid-template-columns: repeat(3, auto); }
   .bf-ticker-stats div { padding: 0 8px; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .is-live .bf-ticker-pulse { animation: none; visibility: hidden; }
 }
 
 // ---- Home page --------------------------------------------------------------------------

@@ -1,17 +1,11 @@
 ---
 title: "AFL Fantasy price projector"
 subtitle: "How the magic number moves a player's price through the first five rounds of 2027."
-draft: false
-engine: knitr
 toc: false
 html-table-processing: none
 include-in-header:
   - text: |
       <script src="../assets/bf-charts.js"></script>
-execute:
-  echo: false
-  warning: false
-  message: false
 ---
 
 ```{r setup}

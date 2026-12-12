@@ -21,9 +21,7 @@ Run from the site's root (uv fetches the packages it needs):
 It writes, into assets/brand/:
 
     bit-fantasy-logo.svg    the molecule and BITFantasy, for the navbar
-    bit-fantasy-mark.svg    the molecule alone, for small places
-    favicon.png             the molecule at 96 px
-    apple-touch-icon.png    the molecule at 180 px on white
+    favicon.png             the molecule alone, at 96 px
 
 The BIT repo is read only.
 """
@@ -57,9 +55,8 @@ BASELINE_Y = 243.53
 WORDS_X = 338.02
 RIGHT_MARGIN = 15.3
 FRAME_HEIGHT = 295
-# The mark-only frame: the molecule's own bounds on whole units, widened by this much a side.
+# The favicon's frame: the molecule's own bounds on whole units, widened by this much a side.
 ICON_MARGIN = 4
-APPLE_ICON_MARGIN = 40
 
 
 def master_paths(path: str) -> list[str]:
@@ -116,10 +113,10 @@ def svg(view_box: str, paths: list[str], title: str) -> str:
             f'fill="{RED}" role="img" aria-label="{title}"><title>{title}</title>{body}</svg>\n')
 
 
-def write_png(svg_text: str, out: str, size: int, background: str | None = None) -> None:
+def write_png(svg_text: str, out: str, size: int) -> None:
     import resvg_py
 
-    data = resvg_py.svg_to_bytes(svg_string=svg_text, width=size, height=size, background=background)
+    data = resvg_py.svg_to_bytes(svg_string=svg_text, width=size, height=size)
     with open(out, "wb") as f:
         f.write(bytes(data))
 
@@ -142,27 +139,21 @@ def main() -> None:
     width = math.ceil(right + RIGHT_MARGIN)
     logo = svg(f"0 0 {width} {FRAME_HEIGHT}", [molecule, *letters], "BIT Fantasy")
 
-    def mark_svg(margin: int) -> str:
-        """The molecule alone in a square frame, centred, with `margin` units of room a side."""
-        left, top, mol_right, bottom = path_bounds(molecule)
-        left, top = math.floor(left) - margin, math.floor(top) - margin
-        side_w, side_h = math.ceil(mol_right) + margin - left, math.ceil(bottom) + margin - top
-        side = max(side_w, side_h)
-        return svg(f"{left - (side - side_w) / 2:g} {top - (side - side_h) / 2:g} {side} {side}",
-                   [molecule], "BIT Fantasy")
-
-    mark = mark_svg(ICON_MARGIN)
+    # The molecule alone in a square frame, centred, with ICON_MARGIN units of room a side.
+    left, top, mol_right, bottom = path_bounds(molecule)
+    left, top = math.floor(left) - ICON_MARGIN, math.floor(top) - ICON_MARGIN
+    side_w, side_h = math.ceil(mol_right) + ICON_MARGIN - left, math.ceil(bottom) + ICON_MARGIN - top
+    side = max(side_w, side_h)
+    mark = svg(f"{left - (side - side_w) / 2:g} {top - (side - side_h) / 2:g} {side} {side}",
+               [molecule], "BIT Fantasy")
 
     os.makedirs(args.out, exist_ok=True)
-    for name, text in (("bit-fantasy-logo.svg", logo), ("bit-fantasy-mark.svg", mark)):
-        with open(f"{args.out}/{name}", "w", encoding="utf-8", newline="\n") as f:
-            f.write(text)
+    with open(f"{args.out}/bit-fantasy-logo.svg", "w", encoding="utf-8", newline="\n") as f:
+        f.write(logo)
     write_png(mark, f"{args.out}/favicon.png", 96)
-    # A home-screen icon sits in a rounded tile, so it gets more room than a tab's icon.
-    write_png(mark_svg(APPLE_ICON_MARGIN), f"{args.out}/apple-touch-icon.png", 180, background="#ffffff")
 
     print(f"logo viewBox: 0 0 {width} {FRAME_HEIGHT} (last letter's right edge {right:.2f})")
-    print(f"wrote bit-fantasy-logo.svg, bit-fantasy-mark.svg, favicon.png and apple-touch-icon.png to {args.out}")
+    print(f"wrote bit-fantasy-logo.svg and favicon.png to {args.out}")
 
 
 if __name__ == "__main__":
