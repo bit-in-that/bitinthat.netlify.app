@@ -726,18 +726,22 @@
         all = loaded;
         alone = null;
         // Each line in its club's colour. A line drawn the exact colour of an earlier one, on
-        // either theme, is dashed, a third dotted: a club's own players, and clubs that share a
-        // colour (Collingwood and Richmond black on the light theme, Collingwood and Geelong
-        // white on the dark), tell apart away from their badges.
-        var light = {}, dark = {};
+        // either theme, takes the first of solid, dashed and dotted none of those has (cycling
+        // when all three are taken): a club's own players, and clubs that share a colour
+        // (Collingwood and Richmond black on the light theme, Collingwood and Geelong white on
+        // the dark), tell apart away from their badges.
+        var patterns = ["", " is-dashed", " is-dotted"], drawn = [];
         clubs = all.map(function (series) {
           var club = clubLine(series.player.badge);
           if (club) {
-            var onLight = club.main.toLowerCase(), onDark = (club.deep ? club.other : club.main).toLowerCase();
-            var clash = Math.max(light[onLight] || 0, dark[onDark] || 0);
-            light[onLight] = (light[onLight] || 0) + 1;
-            dark[onDark] = (dark[onDark] || 0) + 1;
-            club.pattern = ["", " is-dashed", " is-dotted"][clash % 3];
+            var line = { light: club.main.toLowerCase(), dark: (club.deep ? club.other : club.main).toLowerCase() };
+            var taken = drawn.filter(function (earlier) {
+              return earlier.light === line.light || earlier.dark === line.dark;
+            }).map(function (earlier) { return earlier.pattern; });
+            line.pattern = patterns.filter(function (pattern) { return taken.indexOf(pattern) < 0; })[0];
+            if (line.pattern === undefined) line.pattern = patterns[taken.length % 3];
+            club.pattern = line.pattern;
+            drawn.push(line);
           }
           return club;
         });
