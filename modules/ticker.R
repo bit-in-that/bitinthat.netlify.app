@@ -7,6 +7,7 @@ ownership_ticker <- function(game, call) {
   options <- list(data = paste0("json_data/", game))
   badges <- list(
     colours = as.list(BADGE_COLOURS),
+    lines = CLUB_LINES,
     digits = lapply(BADGE_DIGITS, \(digit) digit[c("min_x", "max_x", "min_y", "max_y", "adv")])
   )
   json <- \(x) jsonlite::toJSON(x, auto_unbox = TRUE, null = "null")

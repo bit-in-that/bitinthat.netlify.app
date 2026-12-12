@@ -84,7 +84,8 @@ The 2026 files hold every hourly snapshot from 21 January to 20 March 2026, as c
 
 Things that are set for 2026 and may need a look:
 
-- The price buttons on the Compare players page stop at $1,250K (`ownership/comparison.qmd`).
+- The price bands on the Compare players page are cut for 2026's prices (`ownership/comparison.qmd`).
+  The top band has no upper limit, but the cuts between bands may want moving.
 - `TEAM_SIZE` in `modules/ownership.R` is 30 for both games.
   The SuperCoach page's own explanation divides by 31.
 - The pages take a snapshot's day to be the day before it was taken (`ownership_daily` in `modules/ownership.R`), which suited one snapshot each morning.

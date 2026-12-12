@@ -55,6 +55,9 @@ body.quarto-dark {
   --bf-series-10: #EDEDEF;
 }
 
+// A club's main colour too dark to see on this page swaps places with its stripe.
+body.quarto-dark .bf-ticker-pair.is-deep { --outer: var(--stripe); --inner: var(--main); }
+
 .sourceCode, .navbar .bi-github, .darkModeOnly { display: block !important; }
 .lightModeOnly { display: none !important; }
 .faux-block { display: block; padding-bottom: 0.4em; }

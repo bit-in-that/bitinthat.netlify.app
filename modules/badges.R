@@ -23,6 +23,30 @@ BADGE_COLOURS <- c(
   CD_T1010 = "#1f272e"
 )
 
+# Each club's line on a chart of several players (assets/bf-ticker.js): its main colour, and
+# the colour of the stripe down the middle. A main colour too dark to see on the dark theme
+# swaps places with its stripe there.
+CLUB_LINES <- list(
+  CD_T10   = c("#002b5c", "#e21937"), # Adelaide
+  CD_T20   = c("#a30046", "#fdbe57"), # Brisbane
+  CD_T30   = c("#0e1e2d", "#ffffff"), # Carlton
+  CD_T40   = c("#000000", "#ffffff"), # Collingwood
+  CD_T50   = c("#000000", "#cc2031"), # Essendon
+  CD_T60   = c("#2a1a54", "#ffffff"), # Fremantle
+  CD_T70   = c("#1c3c63", "#ffffff"), # Geelong
+  CD_T80   = c("#4d2004", "#fbbf15"), # Hawthorn
+  CD_T90   = c("#0f1131", "#cc2031"), # Melbourne
+  CD_T100  = c("#013b9f", "#ffffff"), # North Melbourne
+  CD_T110  = c("#008aab", "#000000"), # Port Adelaide
+  CD_T120  = c("#000000", "#fed102"), # Richmond
+  CD_T130  = c("#ed0f05", "#000000"), # St Kilda
+  CD_T140  = c("#014896", "#c70136"), # Western Bulldogs
+  CD_T150  = c("#002654", "#f2a900"), # West Coast
+  CD_T160  = c("#ed171f", "#ffffff"), # Sydney
+  CD_T1000 = c("#c8102e", "#ffe600"), # Gold Coast
+  CD_T1010 = c("#f15c22", "#384752")  # GWS
+)
+
 # Digit glyph outlines and font metrics from BIT's jumper badges, drawn in a
 # 658.43 x 920.64 shield viewBox at scale (0.36826, -0.44191) centred at (315.887, 510.954).
 BADGE_DIGITS <- list(
