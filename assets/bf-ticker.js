@@ -725,14 +725,19 @@
         if (asking !== asked) return;
         all = loaded;
         alone = null;
-        // Each line in its club's colour. A second player from a club has his line dashed, a
-        // third his dotted, so a club's players tell apart away from their badges.
-        var seen = {};
+        // Each line in its club's colour. A line drawn the exact colour of an earlier one, on
+        // either theme, is dashed, a third dotted: a club's own players, and clubs that share a
+        // colour (Collingwood and Richmond black on the light theme, Collingwood and Geelong
+        // white on the dark), tell apart away from their badges.
+        var light = {}, dark = {};
         clubs = all.map(function (series) {
           var club = clubLine(series.player.badge);
           if (club) {
-            seen[club.club] = (seen[club.club] || 0) + 1;
-            club.pattern = ["", " is-dashed", " is-dotted"][(seen[club.club] - 1) % 3];
+            var onLight = club.main.toLowerCase(), onDark = (club.deep ? club.other : club.main).toLowerCase();
+            var clash = Math.max(light[onLight] || 0, dark[onDark] || 0);
+            light[onLight] = (light[onLight] || 0) + 1;
+            dark[onDark] = (dark[onDark] || 0) + 1;
+            club.pattern = ["", " is-dashed", " is-dotted"][clash % 3];
           }
           return club;
         });
