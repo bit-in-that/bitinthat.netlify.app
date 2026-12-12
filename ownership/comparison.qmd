@@ -14,8 +14,6 @@ source("../modules/ticker.R")
 ```
 
 
-# Top <span id="topn-page-heading">5</span> Players Comparison
-
 ```{r}
 # A row of options, as the BIT app's toggles are: a press picks one, and the page redraws.
 # options: the words on each button, named by the value it picks.
@@ -130,8 +128,6 @@ function applyFilters() {
   const count = Number(filters.count);
   document.getElementById('topn-tab-label').textContent = `Top ${count} Players`;
   document.getElementById('topn-explainer').textContent = count;
-  // The contents list repeats the heading, span and all.
-  document.querySelectorAll('#topn-page-heading').forEach(span => { span.textContent = count; });
 
   const [low, high] = filters.price === 'all' ? [0, Infinity] :
     filters.price.split('-').map((thousands, i) => thousands === '' ? (i ? Infinity : 0) : Number(thousands) * 1000);

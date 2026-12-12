@@ -547,16 +547,13 @@ html.bf-pane-open { overflow: hidden; }
 .bf-ticker-cross { stroke: var(--bf-muted-fg); }
 .bf-ticker-mark circle { fill: currentColor; stroke: var(--bf-bg); stroke-width: 2; }
 
-// A club's line, in its main colour with a stripe of its other down the middle (assets/
-// bf-ticker.js sets --main and --stripe; the dark theme swaps a deep main with its stripe).
-.bf-ticker-pair { --outer: var(--main); --inner: var(--stripe); color: var(--outer); }
-.bf-ticker-casing, .bf-ticker-stripe { fill: none; stroke-linejoin: round; stroke-linecap: round; }
-.bf-ticker-casing { stroke: var(--outer); stroke-width: 5; }
-.bf-ticker-stripe { stroke: var(--inner); stroke-width: 1.75; }
-.is-dashed > .bf-ticker-stripe { stroke-dasharray: 5 5; stroke-linecap: butt; }
-.is-dotted > .bf-ticker-stripe { stroke-dasharray: 0.01 4.5; stroke-width: 2.25; }
-.bf-ticker-bead { fill: var(--inner); stroke: var(--outer); stroke-width: 2; }
-.bf-ticker-leader { fill: none; stroke: var(--outer); stroke-width: 1.25; stroke-linecap: round; }
+// A line in its club's main colour (assets/bf-ticker.js sets --main and --other; the dark theme
+// draws a main too dark to see there in the club's other colour). A club's second player has
+// his line dashed, its third dotted.
+.bf-ticker-club { --line: var(--main); color: var(--line); }
+.bf-ticker-line.is-dashed { stroke-dasharray: 7 5; stroke-linecap: butt; }
+.bf-ticker-line.is-dotted { stroke-dasharray: 0.01 5; stroke-width: 3; }
+.bf-ticker-leader { fill: none; stroke: var(--line); stroke-width: 1.25; stroke-linecap: round; }
 
 // The players' badges at their lines' ends.
 .bf-ticker-tags { position: absolute; inset: 0; pointer-events: none; }
@@ -607,16 +604,9 @@ main .bf-ticker-keys {
 .bf-ticker-keys button:hover { background: var(--bf-hover); }
 .bf-ticker-keys button[aria-pressed="true"] { background: var(--bf-pressed); }
 .bf-ticker-keys .bf-badge { height: 26px; }
-.bf-ticker-swatch { position: relative; flex: none; width: 18px; height: 5px; border-radius: 2.5px; background: var(--outer); }
-.bf-ticker-swatch.bf-ticker-pair::after {
-  content: "";
-  position: absolute;
-  inset: 1.5px 3px;
-  border-radius: 1px;
-  background: var(--inner);
-}
-.bf-ticker-swatch.is-dashed::after { background: repeating-linear-gradient(90deg, var(--inner) 0 4px, transparent 4px 7px); }
-.bf-ticker-swatch.is-dotted::after { background: radial-gradient(circle, var(--inner) 1px, transparent 1.2px) 0 50% / 4px 2px; }
+.bf-ticker-swatch { flex: none; width: 16px; height: 4px; border-radius: 2px; background: var(--line); }
+.bf-ticker-swatch.is-dashed { border-radius: 0; background: repeating-linear-gradient(90deg, var(--line) 0 7px, transparent 7px 9px); }
+.bf-ticker-swatch.is-dotted { border-radius: 0; background: radial-gradient(circle, var(--line) 1.5px, transparent 2px) 0 50% / 5px 4px; }
 .bf-ticker-keys .bf-ticker-figures { gap: 10px; }
 .bf-ticker-keys .bf-ticker-value { font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: 0; }
 .bf-ticker-keys .bf-ticker-change { min-width: 56px; font-size: 14px; font-weight: 500; text-align: right; }

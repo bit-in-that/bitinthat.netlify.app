@@ -24,19 +24,19 @@ BADGE_COLOURS <- c(
 )
 
 # Each club's line on a chart of several players (assets/bf-ticker.js): its main colour, and
-# the colour of the stripe down the middle. A main colour too dark to see on the dark theme
-# swaps places with its stripe there.
+# the one the dark theme draws instead when the main is too dark to see there (the club's
+# other colour, or a lighter shade of its main where the other is white).
 CLUB_LINES <- list(
   CD_T10   = c("#002b5c", "#e21937"), # Adelaide
   CD_T20   = c("#a30046", "#fdbe57"), # Brisbane
-  CD_T30   = c("#0e1e2d", "#ffffff"), # Carlton
+  CD_T30   = c("#0e1e2d", "#7fa3d9"), # Carlton
   CD_T40   = c("#000000", "#ffffff"), # Collingwood
-  CD_T50   = c("#000000", "#cc2031"), # Essendon
-  CD_T60   = c("#2a1a54", "#ffffff"), # Fremantle
+  CD_T50   = c("#cc2031", "#000000"), # Essendon
+  CD_T60   = c("#2a1a54", "#9b7fe0"), # Fremantle
   CD_T70   = c("#1c3c63", "#ffffff"), # Geelong
   CD_T80   = c("#4d2004", "#fbbf15"), # Hawthorn
   CD_T90   = c("#0f1131", "#cc2031"), # Melbourne
-  CD_T100  = c("#013b9f", "#ffffff"), # North Melbourne
+  CD_T100  = c("#013b9f", "#4f86f7"), # North Melbourne
   CD_T110  = c("#008aab", "#000000"), # Port Adelaide
   CD_T120  = c("#000000", "#fed102"), # Richmond
   CD_T130  = c("#ed0f05", "#000000"), # St Kilda
