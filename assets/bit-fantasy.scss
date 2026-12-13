@@ -1,0 +1,680 @@
+/*-- scss:rules --*/
+
+// The BIT Fantasy look, on top of Bootstrap's cosmo theme. Colours come only from the
+// var(--bf-...) tokens that light.scss and dark.scss define, so one rule serves both themes.
+// Sizes follow BIT's own scale: 12px for small print and table header codes, 14px for
+// controls, 16px for words and data to read.
+
+// ---- Page ---------------------------------------------------------------------------
+
+body {
+  background: var(--bf-bg);
+  color: var(--bf-fg);
+  font-size: 16px;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+// Headings wear the logo's font: its own weight for a page's title, a lighter one for the
+// smaller headings, where the logo's would clog.
+$bf-heading-font: "Kanit", $font-family-sans-serif;
+
+h1.title { font-family: $bf-heading-font; font-size: 34px; font-style: italic; font-weight: 900; line-height: 1.15; }
+.subtitle { font-size: 16px; font-weight: 400; color: var(--bf-muted-fg); }
+
+main h1:not(.title) { font-size: 26px; }
+main h2 { font-size: 20px; }
+main h3 { font-size: 16px; }
+main h1:not(.title), main h2, main h3 {
+  font-family: $bf-heading-font;
+  font-style: italic;
+  font-weight: 700;
+  line-height: 1.25;
+  margin-top: 32px;
+  margin-bottom: 12px;
+  border-bottom: none;
+}
+main p, main ul, main ol { max-width: 72ch; }
+// A long URL breaks onto the next line rather than push a phone's page wider than its screen.
+main p, main li { overflow-wrap: break-word; }
+// A wide equation scrolls inside its own box, for the same reason. The box would trim the top
+// and bottom of a tall one without the padding.
+mjx-container[display="true"] { overflow-x: auto; overflow-y: hidden; max-width: 100%; padding-block: 8px; }
+
+a { color: var(--bf-red-ink); text-decoration: none; }
+a:hover { text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--bf-red-ink); outline-offset: 2px; }
+
+// ---- Navbar, menus, footer, contents -----------------------------------------------
+
+.navbar { background: var(--bf-bg); border-bottom: 1px solid var(--bf-hairline); box-shadow: none; min-height: 56px; }
+// On a narrow phone the logo shrinks to the room between the menu and the toggle, never cut off.
+.navbar-brand img, .navbar-logo { max-width: 100%; max-height: 26px; width: auto; }
+.navbar .nav-link { font-size: 14px; font-weight: 500; color: var(--bf-muted-fg); padding: 6px 10px; border-radius: 8px; }
+.navbar .nav-link:hover { color: var(--bf-fg); background: var(--bf-hover); }
+.navbar .nav-link.active { color: var(--bf-fg); font-weight: 600; }
+
+.dropdown-menu {
+  background: var(--bf-bg);
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 12px;
+  padding: 4px;
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 25%);
+}
+.dropdown-item { font-size: 14px; border-radius: 8px; padding: 6px 10px; color: var(--bf-fg); }
+.dropdown-item:hover { background: var(--bf-hover); }
+
+.nav-footer { background: var(--bf-surface); border-top: 1px solid var(--bf-hairline); color: var(--bf-muted-fg); font-size: 12px; padding: 24px 16px; }
+
+#TOC, nav[role="doc-toc"] { font-size: 14px; }
+nav[role="doc-toc"] a { color: var(--bf-muted-fg); }
+nav[role="doc-toc"] a.active { color: var(--bf-fg); border-left-color: var(--bf-red); }
+#toc-title { font-size: 12px; font-weight: 600; color: var(--bf-muted-fg); }
+
+// ---- Toggles --------------------------------------------------------------------------
+// BIT's segmented control: a tray of pill options, the chosen one in the red wash, ringed
+// in red ink. Quarto's tabsets wear it, and so does .bf-segmented on a page's own toggles.
+
+.panel-tabset .nav-tabs,
+.bf-segmented {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  padding: 2px;
+  margin: 0;
+  border: 1px solid var(--bf-hairline);
+  border-radius: 15px;
+  background: var(--bf-hover);
+  list-style: none;
+}
+
+.panel-tabset .nav-tabs .nav-item { margin: 0; }
+
+.panel-tabset .nav-tabs .nav-link,
+.bf-segmented button {
+  display: inline-flex;
+  align-items: center;
+  height: 26px;
+  margin: 0;
+  padding: 0 12px;
+  border: none;
+  border-radius: 999px;
+  background: none;
+  color: var(--bf-muted-fg);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms, color 150ms, box-shadow 150ms;
+}
+
+.panel-tabset .nav-tabs .nav-link:hover,
+.bf-segmented button:hover {
+  background: var(--bf-pressed);
+  color: var(--bf-fg);
+}
+
+.panel-tabset .nav-tabs .nav-link.active,
+.bf-segmented button[aria-pressed="true"] {
+  background: var(--bf-chosen);
+  color: var(--bf-red-ink);
+  box-shadow: inset 0 0 0 1.5px var(--bf-red-ink);
+}
+
+.panel-tabset .nav-tabs .nav-link:focus-visible,
+.bf-segmented button:focus-visible {
+  outline: 2px solid var(--bf-red-ink);
+  outline-offset: -2px;
+}
+
+.panel-tabset .tab-content { border: none; padding: 16px 0 0; }
+
+// A row of toggles above a table or chart.
+.bf-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 8px 0 16px; }
+.bf-controls input[type="search"] { width: 240px; max-width: 100%; }
+.bf-count { margin-left: auto; font-size: 12px; color: var(--bf-muted-fg); font-variant-numeric: tabular-nums; }
+
+// On a phone, a row of options too long for the screen scrolls sideways rather than wrapping.
+@media (max-width: 767.98px) {
+  .bf-controls .bf-segmented { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .bf-controls .bf-segmented::-webkit-scrollbar { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-tabset .nav-tabs .nav-link, .bf-segmented button { transition: none; }
+}
+
+// ---- Buttons and fields ---------------------------------------------------------------
+
+// The flex is for a link dressed as a button (the 404 page's), which would ignore the height.
+.bf-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 8px;
+  background: var(--bf-bg);
+  color: var(--bf-fg);
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.bf-button:hover { background: var(--bf-hover); text-decoration: none; }
+.bf-button:active { background: var(--bf-pressed); }
+.bf-button-primary { background: var(--bf-red-fill); color: var(--bf-on-red); border-color: transparent; }
+.bf-button-primary:hover { filter: brightness(0.92); }
+.bf-button:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
+// The height of the fields beside it, for a button in a row of controls.
+.bf-button-compact { gap: 6px; height: 32px; padding: 0 12px; }
+.bf-button-ghost { border-color: transparent; background: transparent; }
+.bf-button:focus-visible,
+.bf-icon-button:focus-visible,
+.bf-chip button:focus-visible { outline: 2px solid var(--bf-red-ink); outline-offset: 2px; }
+
+main select,
+main input[type="text"],
+.bf-pane input[type="text"],
+main input[type="search"],
+main input[type="number"] {
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 8px;
+  background: var(--bf-bg);
+  color: var(--bf-fg);
+  font-size: 14px;
+}
+
+pre.sourceCode, div.sourceCode { background: var(--bf-surface); border: 1px solid var(--bf-hairline); border-radius: 12px; font-size: 13px; }
+
+// ---- Tables ---------------------------------------------------------------------------
+// BIT's stats tables: a 32px header band of 12px codes, 28px rows of 16px figures in
+// tabular digits, a faint rule between rows and no stripes. Reactable tables and plain
+// .bf-table tables share the one look.
+
+body .Reactable,
+.bf-table-card {
+  background-color: var(--bf-bg);
+  color: var(--bf-fg);
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.bf-table-card { width: fit-content; max-width: 100%; overflow-x: auto; }
+
+.bf-table { border-collapse: collapse; width: auto; margin: 0; }
+
+// Reactable pads an inner box inside each cell, so its cells take no padding of their own.
+body .Reactable .rt-th,
+body .Reactable .rt-td { padding: 0; }
+
+body .Reactable .rt-th-inner,
+.bf-table th {
+  height: 32px;
+  padding: 0 12px;
+  background: var(--bf-surface);
+  color: var(--bf-muted-fg);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 32px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--bf-hairline-strong);
+}
+
+body .Reactable .rt-th-group { text-align: center; border-bottom: 1px solid var(--bf-hairline); }
+body .Reactable .rt-th-group:after { background-color: var(--bf-hairline-strong); height: 1px; }
+body .Reactable .rt-th {
+  background: var(--bf-surface);
+  border-bottom: 1px solid var(--bf-hairline-strong);
+}
+body .Reactable .rt-th[aria-sort="ascending"],
+body .Reactable .rt-th[aria-sort="descending"] { color: var(--bf-red-ink); }
+body .Reactable .rt-th[aria-sort="ascending"] .rt-th-inner,
+body .Reactable .rt-th[aria-sort="descending"] .rt-th-inner { color: var(--bf-red-ink); font-weight: 700; }
+body .Reactable .rt-sort-header { align-items: center; }
+
+body .Reactable .rt-td-inner,
+.bf-table td {
+  padding: 4px 12px;
+  line-height: 20px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+body .Reactable .rt-td { border-top: none; }
+// Sticky columns need a ground of their own, or the scrolled columns show through.
+body .Reactable .rt-td.rt-sticky { background: var(--bf-bg); }
+body .Reactable .rt-tbody .rt-tr:hover .rt-td.rt-sticky { background: var(--bf-surface); }
+body .Reactable .rt-tbody .rt-tr-group { border-bottom: 1px solid var(--bf-hairline); }
+body .Reactable .rt-tbody .rt-tr-group:last-child { border-bottom: none; }
+.bf-table tbody tr { border-bottom: 1px solid var(--bf-hairline); }
+.bf-table tbody tr:last-child { border-bottom: none; }
+
+body .Reactable .rt-tbody .rt-tr:hover,
+.bf-table tbody tr:hover { background-color: var(--bf-surface); }
+
+.bf-table .num, .bf-table th.num { text-align: right; }
+
+body .Reactable .rt-td a,
+.bf-table td a { color: var(--bf-fg); font-weight: 500; text-decoration: none; }
+body .Reactable .rt-td a:hover,
+.bf-table td a:hover { color: var(--bf-red-ink); text-decoration: underline; }
+
+// The filter row sits on the table's own ground, sticky cell included, under the header band.
+body .Reactable .rt-td-filter { background: var(--bf-bg); border-bottom: 1px solid var(--bf-hairline-strong); }
+body .Reactable .rt-td-filter .rt-td-inner { padding: 4px 8px; }
+// A block box, so no inline text strut adds height around the 28px field.
+body .Reactable .rt-filter {
+  display: block;
+  width: 100%;
+  height: 28px;
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 6px;
+  background: var(--bf-bg);
+  color: var(--bf-fg);
+  font-size: 14px;
+  padding: 0 8px;
+}
+
+body .Reactable .rt-pagination { border-top: 1px solid var(--bf-hairline); padding: 6px 12px; font-size: 14px; color: var(--bf-muted-fg); }
+body .Reactable .rt-page-button { border-radius: 6px; padding: 2px 10px; }
+body .Reactable .rt-page-button:hover { background: var(--bf-hover); }
+body .Reactable .rt-page-button-current { background: var(--bf-chosen); color: var(--bf-red-ink); font-weight: 600; }
+body .Reactable .rt-no-data { color: var(--bf-muted-fg); font-size: 14px; }
+
+// A table its page drives with its own controls keeps no search box or filter row.
+body .Reactable.bf-driven .rt-search,
+body .Reactable.bf-driven .rt-tr-filters { display: none; }
+
+.bf-pos { color: var(--bf-pos); }
+.bf-neg { color: var(--bf-neg); }
+.bf-na { color: var(--bf-muted-fg); }
+
+.bf-table-actions { text-align: center; margin-top: 12px; }
+.bf-table-note { margin-top: 8px; font-size: 12px; color: var(--bf-muted-fg); max-width: 72ch; }
+
+// A player's jumper badge before his name, and a club's bar logo. Each image keeps its
+// own proportions (a badge 658 x 921, a logo 1348 x 450) so a row never shifts as they load.
+// Flex boxes, not inline ones, so no text strut stretches a 20px row.
+.bf-player { display: flex; align-items: center; gap: 8px; }
+.bf-badge { position: relative; display: inline-block; height: 20px; width: auto; aspect-ratio: 658 / 921; flex: none; }
+.bf-badge img, .bf-badge svg { display: block; width: 100%; height: 100%; }
+.bf-badge svg { position: absolute; inset: 0; pointer-events: none; }
+.bf-badge-defs { position: absolute; width: 0; height: 0; overflow: hidden; pointer-events: none; }
+.bf-logo { height: 16px; width: auto; aspect-ratio: 1348 / 450; flex: none; vertical-align: -3px; }
+.rt-td-inner > .bf-logo, td > .bf-logo { display: block; margin: 2px auto; }
+
+// A table of players with their badges, as BIT's stats tables draw them: a 28px badge and
+// a 24px club logo, in rows 4px taller than the site's other tables (33px), the figures
+// set on the row's middle.
+body .Reactable.bf-player-table .rt-td-inner { padding-top: 2px; padding-bottom: 2px; }
+.bf-player-table .bf-badge { height: 28px; }
+.bf-player-table .bf-logo { height: 24px; }
+.bf-player-table .rt-td-inner > .bf-logo { margin: 2px auto; }
+
+// ---- Filter chips and the Filter pane -------------------------------------------------
+// As BIT's tables have them: a Filter button opens a pane down the right edge (a sheet up
+// from the bottom on a phone) holding each number column's at-least and at-most; what
+// the reader types is a draft, counted beside Apply. Each filter on is then a chip under
+// the controls, with a mark that takes it off.
+
+.bf-chips { display: flex; flex-wrap: wrap; gap: 6px; list-style: none; margin: -4px 0 12px; padding: 0; }
+.bf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 2px 0 10px;
+  border-radius: 8px;
+  background: var(--bf-bg);
+  box-shadow: 0 0 0 1px var(--bf-hairline-strong);
+  color: var(--bf-fg);
+  font-size: 14px;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.bf-chip-name { font-weight: 500; }
+.bf-chip button,
+.bf-icon-button {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  border: 0;
+  background: transparent;
+  color: var(--bf-muted-fg);
+  cursor: pointer;
+}
+.bf-chip button { width: 24px; height: 24px; border-radius: 6px; }
+.bf-icon-button { width: 32px; height: 32px; border-radius: 8px; }
+.bf-chip button:hover,
+.bf-icon-button:hover { background: var(--bf-hover); color: var(--bf-fg); }
+
+html.bf-pane-open { overflow: hidden; }
+
+.bf-scrim { position: fixed; inset: 0; z-index: 1070; background: var(--bf-scrim); }
+.bf-pane {
+  position: fixed;
+  z-index: 1071;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: 26rem;
+  max-width: 100%;
+  background: var(--bf-pane);
+  color: var(--bf-fg);
+  border-left: 1px solid var(--bf-hairline);
+  box-shadow: var(--bf-shadow-pane);
+  font-size: 14px;
+  outline: none;
+}
+.bf-pane-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: 52px;
+  flex: none;
+  padding: 0 8px 0 16px;
+  border-bottom: 1px solid var(--bf-hairline);
+}
+.bf-pane-title { margin-right: auto; font-weight: 500; }
+.bf-pane-body { flex: 1; overflow-y: auto; padding: 4px 8px 12px; }
+.bf-pane-group { padding: 12px 8px 4px; color: var(--bf-muted-fg); font-size: 12px; font-weight: 500; }
+.bf-range-line { display: flex; align-items: center; gap: 6px; padding: 2px 8px; }
+.bf-range-label { flex: 1; min-width: 0; }
+.bf-range-to { color: var(--bf-muted-fg); font-size: 12px; }
+.bf-pane input[type="text"] { width: 96px; text-align: right; font-variant-numeric: tabular-nums; }
+.bf-pane input[aria-invalid="true"] { box-shadow: inset 0 0 0 1px var(--bf-red-ink); }
+.bf-range-wrong { margin: 2px 8px 6px; color: var(--bf-red-ink); font-size: 12px; font-weight: 500; text-align: right; }
+.bf-pane-foot {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding: 12px 16px;
+  border-top: 1px solid var(--bf-hairline);
+}
+.bf-pane-count { margin-right: auto; font-variant-numeric: tabular-nums; }
+
+@keyframes bf-pane-in { from { transform: translateX(100%); } }
+@keyframes bf-pane-out { to { transform: translateX(100%); } }
+@keyframes bf-sheet-in { from { transform: translateY(100%); } }
+@keyframes bf-sheet-out { to { transform: translateY(100%); } }
+@keyframes bf-fade-in { from { opacity: 0; } }
+@keyframes bf-fade-out { to { opacity: 0; } }
+.bf-pane { animation: bf-pane-in 300ms cubic-bezier(0.32, 0.72, 0, 1); }
+.bf-pane.is-closing { animation: bf-pane-out 200ms ease-in forwards; }
+.bf-scrim { animation: bf-fade-in 300ms ease-out; }
+.bf-scrim.is-closing { animation: bf-fade-out 200ms ease-in forwards; }
+
+@media (max-width: 575.98px) {
+  .bf-pane {
+    top: auto;
+    left: 0;
+    width: auto;
+    max-height: 85dvh;
+    border-left: 0;
+    border-top: 1px solid var(--bf-hairline-strong);
+    border-radius: 16px 16px 0 0;
+    animation-name: bf-sheet-in;
+  }
+  .bf-pane.is-closing { animation-name: bf-sheet-out; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-pane, .bf-scrim { animation: none !important; }
+}
+
+// ---- Charts -------------------------------------------------------------------------------
+
+// Plotly sizes a chart to its box's full width and height, padding and border included,
+// so the card takes neither: the plot's own margins give it room, and the hairline is a
+// ring that takes no space. Otherwise the plot's right and bottom edges are clipped.
+// The ring is drawn inside the box: Quarto's output box around the chart clips anything
+// outside it, which took every straight edge of an outside ring and left only its corners.
+.plotly.html-widget {
+  background: var(--bf-paper);
+  box-shadow: inset 0 0 0 1px var(--bf-hairline-strong);
+  border-radius: 12px;
+  overflow: hidden;
+  margin: 16px 0;
+}
+
+// A chart that repaints itself for the theme sits on the page's own background.
+.bf-chart-themed .plotly.html-widget { background: var(--bf-bg); }
+
+// On a phone the chart's toolbar covers its title, and a tap leaves it there.
+@media (max-width: 767.98px) {
+  .bf-chart-themed .modebar { display: none; }
+}
+
+// ---- Ownership charts ----------------------------------------------------------------------
+// Drawn like a share price by assets/bf-ticker.js: the number now and how far it has moved,
+// the ranges, the line with its bars of change, and a block of figures.
+
+.bf-ticker {
+  margin: 16px 0;
+  padding: 20px 24px 24px;
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 12px;
+  font-variant-numeric: tabular-nums;
+  scroll-margin-top: 72px;
+  container: bf-ticker / inline-size;
+}
+.bf-ticker .is-up { color: var(--bf-pos); }
+.bf-ticker .is-down { color: var(--bf-neg); }
+.bf-ticker .is-flat { color: var(--bf-muted-fg); }
+.bf-ticker-failed { margin: 0; color: var(--bf-muted-fg); }
+
+.bf-ticker-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 24px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--bf-hairline-strong);
+}
+.bf-ticker-name { display: flex; align-items: center; gap: 12px; min-height: 40px; min-width: 0; }
+.bf-ticker-name .bf-badge { height: 40px; }
+.bf-ticker-title, .bf-ticker-sub { display: inline-block; }
+.bf-ticker-title { margin-right: 10px; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
+.bf-ticker-sub { font-size: 16px; color: var(--bf-muted-fg); }
+
+.bf-ticker-search { position: relative; width: 240px; }
+.bf-ticker-search input[type="search"] { width: 100%; }
+.bf-ticker-search ul {
+  position: absolute;
+  z-index: 70;
+  top: calc(100% + 6px);
+  right: 0;
+  width: 300px;
+  max-width: calc(100vw - 64px);
+  max-height: min(360px, 60vh);
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  list-style: none;
+  background: var(--bf-pane);
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 12px;
+  box-shadow: 0 8px 24px -12px rgb(0 0 0 / 25%);
+}
+.bf-ticker-search li { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 10px; border-radius: 8px; font-size: 14px; cursor: pointer; }
+.bf-ticker-search li .bf-badge { height: 24px; }
+.bf-ticker-search li[aria-selected="true"], .bf-ticker-search li[data-i]:hover { background: var(--bf-hover); }
+.bf-ticker-search .bf-ticker-none { color: var(--bf-muted-fg); cursor: default; }
+.bf-ticker-found { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bf-ticker-found-note { color: var(--bf-muted-fg); }
+
+.bf-ticker-quote { padding: 14px 0 16px; border-bottom: 1px solid var(--bf-hairline); }
+.bf-ticker-figures { display: flex; align-items: baseline; gap: 12px; }
+.bf-ticker-quote .bf-ticker-figures { min-height: 38px; }
+.bf-ticker-value { font-size: 30px; font-weight: 700; line-height: 38px; letter-spacing: -0.01em; }
+.bf-ticker-change { font-size: 20px; font-weight: 600; }
+.bf-ticker-when { min-height: 24px; font-size: 16px; font-weight: 600; line-height: 24px; color: var(--bf-muted-fg); }
+.bf-ticker-status { min-height: 20px; margin-top: 2px; font-size: 14px; line-height: 20px; color: var(--bf-muted-fg); }
+
+.bf-ticker-controls { padding: 16px 0 12px; }
+
+// As tall as the plot will be, so the page doesn't move when it draws.
+.bf-ticker-plot { position: relative; min-height: 330px; cursor: crosshair; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.bf-ticker-one .bf-ticker-plot { min-height: 392px; }
+.bf-ticker-plot svg { display: block; overflow: visible; }
+.bf-ticker-plot text { fill: var(--bf-fg); font-size: 14px; font-weight: 600; }
+.bf-ticker-plot .bf-ticker-strip { fill: var(--bf-muted-fg); font-size: 12px; font-weight: 500; }
+.bf-ticker-rule { stroke: var(--bf-hairline); }
+.bf-ticker-axis { stroke: var(--bf-hairline-strong); }
+.bf-ticker-line { fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linejoin: round; stroke-linecap: round; }
+.bf-ticker-plot stop { stop-color: currentColor; }
+.bf-ticker-start { stroke: currentColor; stroke-dasharray: 2 5; opacity: 0.5; }
+.bf-ticker-end circle { fill: currentColor; }
+.bf-ticker-plot .is-faded { opacity: 0.18; }
+.bf-ticker-plot rect { fill: currentColor; }
+.bf-ticker-cross { stroke: var(--bf-muted-fg); }
+.bf-ticker-mark circle { fill: currentColor; stroke: var(--bf-bg); stroke-width: 2; }
+
+// A line in its club's main colour (assets/bf-ticker.js sets --main and --other; the dark theme
+// draws a main too dark to see there in the club's other colour). A line drawn the same colour
+// as an earlier one, on either theme, is dashed or dotted (bf-ticker.js's compare() picks which).
+.bf-ticker-club { --line: var(--main); color: var(--line); }
+.bf-ticker-line.is-dashed { stroke-dasharray: 7 5; stroke-linecap: butt; }
+.bf-ticker-line.is-dotted { stroke-dasharray: 0.01 5; stroke-width: 3; }
+.bf-ticker-leader { fill: none; stroke: var(--line); stroke-width: 1.25; stroke-linecap: round; }
+
+// The players' badges at their lines' ends.
+.bf-ticker-tags { position: absolute; inset: 0; pointer-events: none; }
+.bf-ticker-tag { position: absolute; display: flex; }
+.bf-ticker-tag .bf-badge { height: 100%; }
+
+.bf-ticker-stats {
+  display: grid;
+  grid-template: repeat(3, auto) / repeat(3, 1fr);
+  grid-auto-flow: column;
+  margin: 16px 0 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--bf-hairline);
+}
+.bf-ticker-stats div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 24px; border-left: 1px solid var(--bf-hairline-strong); }
+.bf-ticker-stats div:nth-child(-n+3) { padding-left: 0; border-left: 0; }
+.bf-ticker-stats div:nth-child(n+7) { padding-right: 0; }
+.bf-ticker-stats dt { font-weight: 500; color: var(--bf-muted-fg); white-space: nowrap; }
+.bf-ticker-stats dd { margin: 0; font-weight: 600; }
+.bf-ticker-stats .bf-ticker-change { font: inherit; }
+
+main .bf-ticker-keys {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 0 44px;
+  max-width: none;
+  margin: 12px 0 0;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--bf-hairline);
+  list-style: none;
+}
+.bf-ticker-keys button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  // The hover shade reaches past the words, which line up with the rest of the card.
+  width: calc(100% + 20px);
+  height: 40px;
+  margin: 0 -10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--bf-fg);
+  font-size: 16px;
+  text-align: left;
+}
+.bf-ticker-keys button:hover { background: var(--bf-hover); }
+.bf-ticker-keys button[aria-pressed="true"] { background: var(--bf-pressed); }
+.bf-ticker-keys .bf-badge { height: 26px; }
+.bf-ticker-swatch { flex: none; width: 16px; height: 4px; border-radius: 2px; background: var(--line); }
+.bf-ticker-swatch.is-dashed { border-radius: 0; background: repeating-linear-gradient(90deg, var(--line) 0 7px, transparent 7px 9px); }
+.bf-ticker-swatch.is-dotted { border-radius: 0; background: radial-gradient(circle, var(--line) 1.5px, transparent 2px) 0 50% / 5px 4px; }
+.bf-ticker-keys .bf-ticker-figures { gap: 10px; }
+.bf-ticker-keys .bf-ticker-value { font-size: 16px; font-weight: 600; line-height: 1; letter-spacing: 0; }
+.bf-ticker-keys .bf-ticker-change { min-width: 56px; font-size: 14px; font-weight: 500; text-align: right; }
+
+@media (max-width: 767.98px) {
+  .bf-ticker { padding: 16px; }
+  .bf-ticker-title { font-size: 24px; }
+  .bf-ticker-search, .bf-ticker-search ul { width: 100%; max-width: none; }
+  // At 16px a phone doesn't zoom in on the field when it is tapped.
+  .bf-ticker-search input[type="search"] { height: 40px; font-size: 16px; }
+  .bf-ticker-ranges { display: flex; width: 100%; border-radius: 19px; }
+  .bf-segmented.bf-ticker-ranges button { flex: 1 0 auto; justify-content: center; height: 34px; padding: 0 8px; }
+  main .bf-ticker-keys { grid-template-columns: minmax(0, 1fr); }
+  .bf-ticker-keys button { gap: 8px; font-size: 15px; }
+  .bf-ticker-keys .bf-ticker-figures { gap: 6px; }
+  .bf-ticker-keys .bf-ticker-value { font-size: 15px; }
+}
+
+// By the card's own width, since a page's margins take a share of the screen's.
+@container bf-ticker (max-width: 679.98px) {
+  .bf-ticker-stats { row-gap: 12px; }
+  .bf-ticker-stats div { flex-direction: column; justify-content: flex-start; gap: 0; padding: 0 12px; }
+  .bf-ticker-stats dt { font-size: 12px; }
+  .bf-ticker-stats dd { font-size: 15px; }
+}
+// Where makePlot() draws a shorter plot.
+@container bf-ticker (max-width: 559.98px) {
+  .bf-ticker-plot { min-height: 250px; }
+  .bf-ticker-one .bf-ticker-plot { min-height: 312px; }
+  .bf-ticker-plot text { font-size: 13px; }
+}
+@container bf-ticker (max-width: 299.98px) {
+  .bf-ticker-stats { grid-template-columns: repeat(3, auto); }
+  .bf-ticker-stats div { padding: 0 8px; }
+}
+
+// ---- Home page --------------------------------------------------------------------------
+
+// Centred from the title down to the cards. The words under the cards are for reading, so they
+// keep their left edge, in a column down the middle. index.qmd puts .bf-home on the page.
+
+.bf-home #title-block-header, .bf-hero, .bf-card { text-align: center; }
+.bf-home #title-block-header p, .bf-home main > section { max-width: 72ch; margin-inline: auto; }
+.bf-home .subtitle { font-family: $bf-heading-font; font-size: 18px; font-style: italic; font-weight: 700; line-height: 1.35; color: var(--bf-fg); text-wrap: balance; }
+.bf-home .description { color: var(--bf-muted-fg); }
+.bf-hero { font-size: 20px; line-height: 1.5; color: var(--bf-muted-fg); max-width: 60ch; margin: 8px auto 32px; text-wrap: balance; }
+.bf-cards { display: flex; flex-wrap: wrap; justify-content: center; gap: 16px; margin-bottom: 48px; }
+.bf-card {
+  flex: 0 1 268px;
+  padding: 16px;
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 12px;
+  background: var(--bf-bg);
+  color: var(--bf-fg);
+  text-decoration: none;
+}
+.bf-card:hover { border-color: var(--bf-red); background: var(--bf-surface); text-decoration: none; }
+.bf-card-title { display: block; font-family: $bf-heading-font; font-size: 16px; font-style: italic; font-weight: 700; margin-bottom: 4px; }
+.bf-card-text { display: block; font-size: 14px; color: var(--bf-muted-fg); text-wrap: balance; }
+
+// ---- Phones -------------------------------------------------------------------------------
+
+@media (max-width: 768px) {
+  h1.title { font-size: 26px; }
+  main h1:not(.title) { font-size: 22px; }
+  .bf-card { flex-basis: 100%; }
+  body .Reactable, .bf-table-card { font-size: 14px; }
+  body .Reactable .rt-td-inner, .bf-table td { padding: 4px 8px; }
+  body .Reactable .rt-th-inner, .bf-table th { padding: 0 8px; }
+  .bf-count { margin-left: 0; }
+}

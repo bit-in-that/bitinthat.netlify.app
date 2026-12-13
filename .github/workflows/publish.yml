@@ -1,43 +1,37 @@
+# Renders the site, running its R code, and publishes it to Netlify.
+name: Quarto Publish
+
 on:
   workflow_dispatch:
   push:
     branches: main
-  schedule:
-    - cron: "30 * * * *" # Every hour
-#    - cron: "0 9,21,3,15 * * *" # automatically four times a day at 7AM, 1PM and 7PM, 1AM
-#    - cron: "0 4 * * 1" # 2:00 PM every monday post new data
-#    - cron: "0 18 * * *" # 5:00AM AEST every day
-
-name: Quarto Publish
-# Render quarto (including R code execution) and publish site to netlify 
 
 jobs:
   build-deploy:
-    runs-on: ubuntu-latest
+    # Posit has ready-built copies of every package version in renv.lock for Ubuntu 22.04, so
+    # nothing compiles. Move to a newer Ubuntu when the packages are next updated.
+    runs-on: ubuntu-22.04
     steps:
-      - name: Install Australian Locale
-        run: |
-          sudo locale-gen en_AU
-          sudo locale-gen en_AU.utf8
-          sudo update-locale 
-        
       - name: Check out repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
+      # The same Quarto and R the site is written and checked with.
       - name: Set up Quarto
         uses: quarto-dev/quarto-actions/setup@v2
-        
+        with:
+          version: 1.7.32
+
       - name: Install R
         uses: r-lib/actions/setup-r@v2
         with:
           r-version: '4.3.1'
           use-public-rspm: true
-      
-      - name: Install R Dependencies 
+
+      - name: Install R Dependencies
         uses: r-lib/actions/setup-renv@v2
         with:
           cache-version: 2
-      
+
       - name: Render and Publish
         uses: quarto-dev/quarto-actions/publish@v2
         with:

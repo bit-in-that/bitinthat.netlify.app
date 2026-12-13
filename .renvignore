@@ -1,3 +1,7 @@
-*.json
-/.quarto/
+# renv looks through the site for the packages it uses, every time R starts here. Leave out what
+# is built or installed, and the scripts run by hand with their own tools.
+/dev/
 /_site/
+/.quarto/
+/ownership/json_data/
+node_modules/

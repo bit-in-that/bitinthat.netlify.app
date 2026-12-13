@@ -3,3 +3,7 @@ title: "404"
 subtitle: "Page not found."
 description: "Use the navigation bar at the top of the page to go elsewhere."
 ---
+
+That page does not exist. It may have moved, or the link that brought you here may be out of date.
+
+[Back to the home page](index.qmd){.bf-button}

@@ -1,17 +1,16 @@
-authorname: "Tim Gummer"
-draft: false
-engine: knitr 
-
-
 project:
   type: website
   output-dir: _site
-  
+
+  # The ownership charts' data, built from data/ownership into ownership/json_data.
+  pre-render: modules/build_chart_files.R
+
   resources:
     - "ownership/json_data/**"
-    - "netlify.toml"
     - "_redirects"
-    - "assets/**"
+    - "/assets/*.js"
+    - "/assets/badges/**"
+    - "/assets/team-logos/**"
   
   preview: 
     port: 22222
@@ -21,60 +20,46 @@ project:
 
   
 website:
-  title: "Bit In That"
+  title: "BIT Fantasy"
   google-analytics: "G-G9BY8QESQF"
   back-to-top-navigation: true
 
-  favicon: assets/bitinthat-logo.jpg
-  
-  # repo-url: "https://github.com/t-gummer/t-gummer.netlify.app"
-  # repo-branch: master
-  # repo-actions: [edit, issue]
-  
+  favicon: assets/brand/favicon.png
+
   page-footer: 
     left: |
-      <span class="faux-block">{{< fa regular copyright >}} 2023 bit in that</span>
-      <span class="faux-block darkModeOnly"><a href="https://github.com/t-gummer/t-gummer.netlify.app" target="_blank">{{< fa brands github >}} Source Code</a></span>
+      <span class="faux-block">© 2023-2026 Bit In That</span>
+      <span class="faux-block darkModeOnly"><a href="https://github.com/bit-in-that/bitinthat.netlify.app" target="_blank"><i class="bi bi-github"></i> Source Code</a></span>
     right: |
-      <span class="faux-block darkModeOnly"> Designed with {{< fa heart >}} using</span>
-      <span class="faux-block darkModeOnly"> <a href="https://www.r-project.org" target="_blank">{{< fa brands r-project >}}</a> and <a href="https://quarto.org" target="_blank">Quarto</a></span>
+      <span class="faux-block darkModeOnly"> Designed with <i class="bi bi-heart-fill"></i> using</span>
+      <span class="faux-block darkModeOnly"> <a href="https://www.r-project.org" target="_blank">R</a> and <a href="https://quarto.org" target="_blank">Quarto</a></span>
 
   
   navbar:
-# https://icons.getbootstrap.com/?q=data
-    logo: assets/bitinthat-logo.jpg
+    logo: assets/brand/bit-fantasy-logo.svg
+    logo-alt: "BIT Fantasy"
+    title: false
     search: true
-    left: 
-      - href: index.qmd
-        text: Home
-        icon: house
-      # - href: index.qmd # have a page explaining some stuff, have most of the stuff hidden behind ::: darkModeOnly section
-      #   text: Nerd Zone
-      #   icon: eyeglasses
-      - text: R1 price changes
-        icon: piggy-bank-fill
-        href: "pricing/af_price_changes_r1.qmd"
-        
-      - text: AF Price Projector
-        icon: graph-up-arrow
-        href: "pricing/af_price_projector.qmd"
-        
-      - text: Fantasy ownership
-        icon: magic
-        href: "ownership/af.qmd"
-        
-      - text: Supercoach ownership
-        icon: person
-        href: "ownership/sc.qmd"
-        
-      - text: AF Compare Players
-        icon: eyeglasses
-        href: "ownership/comparison.qmd"
-        
-      - text: Articles
-        icon: newspaper
+    left:
+      - text: Ownership
         menu:
-          - text: "AFL Fantasy Pricing Explained"
+          - text: "AFL Fantasy"
+            href: "ownership/af.qmd"
+          - text: "SuperCoach"
+            href: "ownership/sc.qmd"
+          - text: "Compare players"
+            href: "ownership/comparison.qmd"
+      - text: Pricing
+        menu:
+          - text: "2027 prices"
+            href: "pricing/af_prices_2027.qmd"
+          - text: "Price projector"
+            href: "pricing/af_price_projector.qmd"
+          - text: "Magic numbers"
+            href: "pricing/magic_numbers.qmd"
+      - text: Articles
+        menu:
+          - text: "AFL Fantasy pricing explained"
             href: "ownership/afl_fantasy_pricing.qmd"
         
     right:
@@ -87,18 +72,18 @@ website:
         href: "mailto:bit.in.that.afl@gmail.com"
 
 execute:
-  echo: true
-  
+  echo: false
+  warning: false
+  message: false
+
 format:
   html:
     highlight-style: monokai
     page-layout: full
-    code-link: true
     anchor-sections: true
-    # link-external-icon: true
     link-external-newwindow: true
     theme:
-      light: [cosmo, assets/light.scss] # also known as normal mode
-      dark: [cosmo, assets/dark.scss] # also known as dark mode
+      light: [cosmo, assets/light.scss, assets/bit-fantasy.scss]
+      dark: [cosmo, assets/dark.scss, assets/bit-fantasy.scss]
     toc: true
 
