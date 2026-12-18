@@ -18,7 +18,7 @@ modules/                    R the pages share
   badges.R                  players' jumper badges
   build_chart_files.R       run by Quarto before every render: writes the charts' data
 assets/                     styles, the charts' JavaScript, badges, club logos, the logo
-collect/ownership.py        saves the hourly ownership snapshots, and builds a season's files from them
+collect/ownership.py        saves the half-hourly ownership snapshots, and builds a season's files from them
 data/
   ownership/<season>/       one pre-season's ownership: four parquet files
   jumper_badges.csv         each player's jumper badge, for the ownership snapshots
@@ -52,7 +52,7 @@ The first time, `uv run --with playwright playwright install chromium` fetches t
 ## Publishing
 
 `.github/workflows/publish.yml` renders the site on GitHub and uploads it to Netlify.
-It runs on a push to `main`, after every ownership snapshot (so about hourly in a pre-season), or by hand from the Actions tab.
+It runs on a push to `main`, after every ownership snapshot (so about every half hour in a pre-season), or by hand from the Actions tab.
 Netlify builds nothing itself, so it stays on its free plan, and GitHub's runners are free while the repo is public.
 The workflow needs the `NETLIFY_AUTH_TOKEN` secret, and `_publish.yml` names the Netlify site.
 
@@ -80,7 +80,7 @@ The 2026 files hold every hourly snapshot from 21 January to 20 March 2026, as c
 
 ### Collecting a pre-season
 
-`.github/workflows/collect-ownership.yml` runs `collect/ownership.py snapshot` at 23 minutes past every hour.
+`.github/workflows/collect-ownership.yml` runs `collect/ownership.py snapshot` every half hour, at 23 and 53 minutes past.
 It saves one snapshot of each game to the `ownership-data` branch, which holds nothing but data:
 
 ```
@@ -89,7 +89,7 @@ It saves one snapshot of each game to the `ownership-data` branch, which holds n
 <season>/sc_players.parquet  <season>/sc_snapshots/...
 ```
 
-A snapshot is a new file of about 7 KB that is never rewritten, so a pre-season adds about 15 MB a game to that branch and nothing to `main`.
+A snapshot is a new file of about 7 KB that is never rewritten, so a pre-season adds about 30 MB a game to that branch and nothing to `main`.
 The player list is rewritten only when a player is added or his details change, and a player who leaves the list keeps his row.
 The publish workflow then runs `collect/ownership.py pull`, which joins each season's snapshots into the four files above, and renders the site from them.
 
@@ -123,7 +123,7 @@ Once the pre-season is over:
 3. Run `quarto render`, then `uv run dev/check_site.py`.
    Open the three ownership pages too, and look at the dates, the first player shown, the badges, and the price bands on the Compare players page.
 4. Commit the season's folder, delete the old season's folder from `data/ownership/`, and merge to `main`.
-5. Delete the `ownership-data` branch on GitHub, so its hourly history doesn't stay in the repo for good.
+5. Delete the `ownership-data` branch on GitHub, so its snapshot history doesn't stay in the repo for good.
    The collector starts a new one when the next pre-season begins.
 
 Things that may need a look each season:

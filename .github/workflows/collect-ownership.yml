@@ -1,12 +1,12 @@
-# Saves a snapshot of AFL Fantasy's and SuperCoach's ownership every hour of the pre-season, as
+# Saves a snapshot of AFL Fantasy's and SuperCoach's ownership every half hour of the pre-season, as
 # parquet files on the ownership-data branch (collect/ownership.py says how). The publish
 # workflow runs when this one finishes, so the site follows each snapshot.
 name: Collect ownership
 
 on:
   schedule:
-    # GitHub starts scheduled runs late, and drops some, at the top of the hour.
-    - cron: "23 * * * *"
+    # At 23 and 53 past: GitHub starts scheduled runs late, and drops some, at the top of the hour.
+    - cron: "23,53 * * * *"
   workflow_dispatch:
 
 permissions:

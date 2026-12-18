@@ -8,7 +8,7 @@
     uv run collect/ownership.py pull [--final]       build data/ownership/<season>/ from the
                                                      ownership-data branch on GitHub
 
-`snapshot` is what .github/workflows/collect-ownership.yml runs every hour, in a checkout of the
+`snapshot` is what .github/workflows/collect-ownership.yml runs every half hour, in a checkout of the
 ownership-data branch. That branch holds only data, one folder a season:
 
     <season>/af_players.parquet           the game's player list, in the site's columns
@@ -22,7 +22,7 @@ leaves the list keeps his row.
 `pull` fetches the branch and joins each season's snapshots into the four files README.md
 describes, in data/ownership/<season>/. The publish workflow runs it before every render. A
 folder it writes ignores itself in Git (it holds a .gitignore of `*`), because a season still
-being collected changes every hour; `--final` leaves that out, for committing a finished season.
+being collected changes every half hour; `--final` leaves that out, for committing a finished season.
 
 The pre-season runs until AFL Fantasy's first round of the season ends, and the season is that
 round's year. Outside it, `snapshot` saves nothing.
