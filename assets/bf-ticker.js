@@ -766,5 +766,6 @@
     return { show: show, listen: function (listener) { listeners.push(listener); } };
   }
 
-  window.bfTicker = { player: player, compare: compare };
+  // badge(key): a player's jumper badge as HTML, for the tables beside a chart.
+  window.bfTicker = { player: player, compare: compare, badge: badge };
 })();

@@ -322,6 +322,7 @@ body .Reactable.bf-driven .rt-tr-filters { display: none; }
 // set on the row's middle.
 body .Reactable.bf-player-table .rt-td-inner { padding-top: 2px; padding-bottom: 2px; }
 .bf-player-table .bf-badge { height: 28px; }
+.bf-table.bf-player-table td { padding-top: 2px; padding-bottom: 2px; }
 .bf-player-table .bf-logo { height: 24px; }
 .bf-player-table .rt-td-inner > .bf-logo { margin: 2px auto; }
 

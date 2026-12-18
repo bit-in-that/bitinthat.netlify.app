@@ -34,7 +34,7 @@ player_ticker(game)
 change_class <- \(value) if (is.na(value) || value == 0) "bf-na" else if (value > 0) "bf-pos" else "bf-neg"
 as_shown <- \(x, digits) { x <- round(x, digits); x[!is.na(x) & x == 0] <- 0; x }
 player_selections_table <- ownership_summary(daily) |>
-  inner_join(select(ownership_players(game), id, full_name), by = "id") |>
+  inner_join(select(ownership_players(game), id, full_name, badge), by = "id") |>
   relocate(full_name, .after = id) |>
   mutate(
     across(c(change_yesterday, change_week), \(x) as_shown(x, 1)),
@@ -48,9 +48,13 @@ tagList(
     reactable(
       columns = list(
         id = colDef(show = FALSE),
-        full_name = colDef(name = "Player", sticky = "left", minWidth = 190, cell = \(cell_value, row_index) {
+        badge = colDef(show = FALSE),
+        full_name = colDef(name = "Player", sticky = "left", minWidth = 230, html = TRUE, cell = \(cell_value, row_index) {
           id <- player_selections_table$id[[row_index]]
-          tags$a(cell_value, href = paste0("?playerid=", id, "#plot"))
+          badge <- player_selections_table$badge[[row_index]]
+          # A player the game's list gives no club for has no badge.
+          sprintf('<span class="bf-player">%s<a href="?playerid=%s#plot">%s</a></span>',
+                  if (is.na(badge)) "" else badge_html(badge, lazy = TRUE), id, htmlEscape(cell_value))
         }),
         ownership = colDef(name = "Official", format = colFormat(digits = 1, suffix = "%")),
         ownership_adjusted_now = colDef(name = "Adjusted", format = colFormat(digits = 1, suffix = "%")),
@@ -68,6 +72,8 @@ tagList(
         colGroup(name = "Change Yesterday", columns = c("change_yesterday", "percent_change_yesterday")),
         colGroup(name = "Change Past Week", columns = c("change_week", "percent_change_week"))
       ),
+      class = "bf-player-table",
+      defaultColDef = colDef(vAlign = "center", na = "-"),
       filterable = TRUE,
       defaultPageSize = 10,
       pagination = TRUE,
