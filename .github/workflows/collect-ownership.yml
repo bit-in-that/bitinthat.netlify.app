@@ -5,8 +5,9 @@ name: Collect ownership
 
 on:
   schedule:
-    # At 23 and 53 past: GitHub starts scheduled runs late, and drops some, at the top of the hour.
-    - cron: "23,53 * * * *"
+    # Tried every ten minutes, because GitHub starts scheduled runs late and drops some; a run
+    # skips a game saved in the last 25 minutes, so a snapshot is saved about every half hour.
+    - cron: "3,13,23,33,43,53 * * * *"
   workflow_dispatch:
 
 permissions:
@@ -43,7 +44,7 @@ jobs:
         # Collects each game on its own: if one fails, the other's snapshot is still saved, and
         # the run fails after the commit below.
         continue-on-error: true
-        run: uv run collect/ownership.py snapshot .ownership-data
+        run: uv run collect/ownership.py snapshot .ownership-data --min-gap ${{ github.event_name == 'schedule' && 25 || 0 }}
 
       - name: Commit and push it
         id: commit

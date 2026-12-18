@@ -80,7 +80,9 @@ The 2026 files hold every hourly snapshot from 21 January to 20 March 2026, as c
 
 ### Collecting a pre-season
 
-`.github/workflows/collect-ownership.yml` runs `collect/ownership.py snapshot` every half hour, at 23 and 53 minutes past.
+`.github/workflows/collect-ownership.yml` runs `collect/ownership.py snapshot` every ten minutes, because GitHub starts scheduled runs late and drops some.
+A run leaves a game alone when its newest snapshot is under 25 minutes old, so a snapshot is saved about every half hour whichever runs GitHub drops.
+Run by hand from the Actions tab, it always saves one.
 It saves one snapshot of each game to the `ownership-data` branch, which holds nothing but data:
 
 ```
