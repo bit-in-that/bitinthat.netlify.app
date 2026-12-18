@@ -122,13 +122,17 @@ def badge_for(feed_id: int | None, squad_id: int | None, badges: dict[int, str])
     return badge if badge.startswith(f"{club}_") else f"{club}_blank"
 
 
-def af_tables(players: list[dict], round_id: str, badges: dict[int, str]) -> tuple[list[dict], list[dict]]:
-    """AFL Fantasy's list and ownership. Its id is Champion Data's, so it is its own feed_id.
-    Round ids restart each season, so ownership for any other round is last season's."""
+def check_af_new_season(players: list[dict], round_id: str) -> None:
+    """Before the season's first AFL Fantasy snapshot: round ids restart each season, so ownership
+    for any round but the first is last season's, and the list hasn't been reset yet."""
     other_rounds = {key for p in players for key in (p.get("ownership") or {}) if key != round_id}
     if other_rounds:
         raise NotOpen(f"{GAME_NAMES['af']} still has last season's ownership "
                       f"(rounds {', '.join(sorted(other_rounds, key=int))})")
+
+
+def af_tables(players: list[dict], round_id: str, badges: dict[int, str]) -> tuple[list[dict], list[dict]]:
+    """AFL Fantasy's list and ownership. Its id is Champion Data's, so it is its own feed_id."""
     listed, owned = [], []
     for p in players:
         listed.append({
@@ -227,6 +231,8 @@ def snapshot(root: Path, badges_path: Path, games: list[str]) -> int:
                 if isinstance(af_players, Exception):
                     raise af_players
                 players, taken = af_players, now_utc()
+                if not started:
+                    check_af_new_season(players, window["round_id"])
                 listed, owned = af_tables(players, window["round_id"], badges)
             else:
                 players = fetch_json(SC_PLAYERS.format(season=season, round=window["round_number"]))

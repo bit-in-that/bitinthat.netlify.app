@@ -101,7 +101,8 @@ It reads:
 
 The season and the pre-season come from AFL Fantasy's `rounds.json`: the season is the year of its first round, and the pre-season lasts until that round ends.
 Outside it the job saves nothing, and it starts collecting again by itself when AFL Fantasy opens the next season.
-Round ids restart each season, so while AFL Fantasy's players still have ownership for any round but the first, that is last season's and nothing is saved for AFL Fantasy.
+Round ids restart each season, so before AFL Fantasy's first snapshot of a season, if its players still have ownership for any round but the first, that is last season's and nothing is saved for AFL Fantasy.
+Once the season has an AFL Fantasy snapshot this check is skipped, so ownership for later rounds appearing during the first round doesn't stop collection.
 
 A run fails, and GitHub emails about it, when AFL Fantasy can't be read, or when SuperCoach can't be read after it has given a snapshot that season.
 Before SuperCoach's first snapshot of a season its failures are only warnings on the run, because its site refuses requests before it opens too.
