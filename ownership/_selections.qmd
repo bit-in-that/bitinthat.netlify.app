@@ -15,6 +15,7 @@ daily <- ownership_daily(game)
 # Ownership over time
 
 ```{r}
+ownership_season_note(game)
 player_ticker(game)
 ```
 

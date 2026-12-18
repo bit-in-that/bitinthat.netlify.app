@@ -304,6 +304,7 @@ body .Reactable.bf-driven .rt-tr-filters { display: none; }
 
 .bf-table-actions { text-align: center; margin-top: 12px; }
 .bf-table-note { margin-top: 8px; font-size: 12px; color: var(--bf-muted-fg); max-width: 72ch; }
+.bf-season-note { margin: 0 0 16px; font-size: 16px; color: var(--bf-muted-fg); max-width: 72ch; }
 
 // A player's jumper badge before his name, and a club's bar logo. Each image keeps its
 // own proportions (a badge 658 x 921, a logo 1348 x 450) so a row never shifts as they load.

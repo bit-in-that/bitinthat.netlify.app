@@ -11,3 +11,4 @@ node_modules/
 /ownership/json_data/
 *.rmarkdown
 *.knit.md
+/.ownership-data/

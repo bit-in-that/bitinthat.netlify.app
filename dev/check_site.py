@@ -18,12 +18,14 @@ width and a phone's.
 from __future__ import annotations
 
 import argparse
+import contextlib
 import functools
 import http.server
 import sys
 import threading
 from pathlib import Path
 
+from playwright.sync_api import TimeoutError as PlaywrightTimeout
 from playwright.sync_api import sync_playwright
 
 # What a page must show once it has loaded: a CSS selector, and what it is.
@@ -77,12 +79,11 @@ def main() -> int:
                 for selector, what in wanted:
                     try:
                         page.wait_for_selector(selector, state="attached", timeout=15000)
-                    except Exception:
+                    except PlaywrightTimeout:
                         found.append(f"no sign of {what} ({selector})")
-                try:
+                # A page still fetching after 5 seconds is checked as it stands.
+                with contextlib.suppress(PlaywrightTimeout):
                     page.wait_for_load_state("networkidle", timeout=5000)
-                except Exception:
-                    pass
                 if page.query_selector(".bf-ticker-failed"):
                     found.append("the ownership numbers didn't load")
                 page.close()
