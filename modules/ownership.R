@@ -56,7 +56,7 @@ ownership_players <- function(game) {
 #   completion_percentage     how full teams were: every player's ownership added up, as a share
 #                             of a full game's
 #   ownership_adjusted        his ownership among full teams
-#   ownership_adjusted_diff   its change on the day before
+#   ownership_adjusted_diff   its change on the day before (NA on a player's first day)
 ownership_daily <- function(game) {
   ownership_data(game, "snapshots") |>
     mutate(day = as.Date(snapshot_time, tz = "Australia/Sydney")) |>
@@ -64,7 +64,7 @@ ownership_daily <- function(game) {
     mutate(completion_percentage = sum(ownership, na.rm = TRUE) / (100 * TEAM_SIZE), .by = day) |>
     mutate(snapshot_date = day - 1, ownership_adjusted = round(ownership / completion_percentage, 2)) |>
     arrange(id, day) |>
-    mutate(ownership_adjusted_diff = c(ownership_adjusted[1], diff(ownership_adjusted)), .by = id)
+    mutate(ownership_adjusted_diff = c(NA, diff(ownership_adjusted)), .by = id)
 }
 
 # A line for the top of a game's page when it shows an older season than the other game does,
@@ -86,7 +86,7 @@ ownership_summary <- function(daily) {
       ownership = last(ownership),
       ownership_adjusted_now = last(ownership_adjusted),
       change_yesterday = last(ownership_adjusted_diff),
-      change_week = sum(tail(ownership_adjusted_diff, 7)),
+      change_week = if (all(is.na(tail(ownership_adjusted_diff, 7)))) NA_real_ else sum(tail(ownership_adjusted_diff, 7), na.rm = TRUE),
       percent_change_yesterday = last(ownership_adjusted) / nth(ownership_adjusted, -2) - 1,
       percent_change_week = last(ownership_adjusted) / nth(ownership_adjusted, -7) - 1,
       .by = id

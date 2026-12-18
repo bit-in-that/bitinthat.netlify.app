@@ -54,7 +54,7 @@ No players match these filters.
 ```{r}
 player_selections_table <- ownership_summary(ownership_daily("af")) |>
   inner_join(ownership_players("af"), by = "id") |>
-  select(id, full_name, position, price, ownership_adjusted_now) |>
+  select(id, full_name, badge, position, price, ownership_adjusted_now) |>
   arrange(desc(ownership_adjusted_now))
 
 # Filled by the script below, from this table and the chart's figures.
@@ -178,7 +178,7 @@ function updateTopNTable(range, moves) {
   const words = range ? range.words : 'Change';
   const tableHtml = `
     <div class="bf-table-card">
-      <table class="bf-table">
+      <table class="bf-table bf-player-table">
         <thead>
           <tr>
             <th>Player</th>
@@ -194,7 +194,7 @@ function updateTopNTable(range, moves) {
             const moved = moves[String(player.id)] || {};
             return `
             <tr>
-              <td>${player.full_name}</td>
+              <td><span class="bf-player">${bfTicker.badge(player.badge)}${player.full_name}</span></td>
               <td>${player.position}</td>
               ${number(player.price, (price) => `$${price.toLocaleString("en-AU")}`)}
               ${number(player.ownership_adjusted_now, (owned) => `${owned.toFixed(2)}%`)}
