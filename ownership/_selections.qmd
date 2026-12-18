@@ -62,10 +62,11 @@ tagList(
           class = change_class),
         change_week = colDef(name = "Past Week", format = colFormat(digits = 1, suffix = "%"),
           class = change_class),
-        percent_change_yesterday = colDef(name = "Yesterday %", format = colFormat(percent = TRUE, digits = 1),
-          class = change_class),
-        percent_change_week = colDef(name = "Past Week %", format = colFormat(percent = TRUE, digits = 1),
-          class = change_class)
+        # Wide enough for the "Yesterday %" and "Past Week %" headers beside the badged Player column.
+        percent_change_yesterday = colDef(name = "Yesterday %", minWidth = 115,
+          format = colFormat(percent = TRUE, digits = 1), class = change_class),
+        percent_change_week = colDef(name = "Past Week %", minWidth = 115,
+          format = colFormat(percent = TRUE, digits = 1), class = change_class)
       ),
       columnGroups = list(
         colGroup(name = "Current Ownership", columns = c("ownership", "ownership_adjusted_now")),
