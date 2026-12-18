@@ -85,6 +85,43 @@ def fetch_json(url: str):
     return json.loads(body)
 
 
+# How SuperCoach is asked, in turn, until one is answered. Its site sits behind a bot filter that
+# refused every Python request in 2027's first runs; the 2026 collector got through with R's
+# httr2, which is libcurl, so curl with httr2's sort of User-Agent goes first.
+SC_CURL_AGENT = "httr2/1.2.1 r-curl/6.4.0 libcurl/8.5.0"
+
+
+def fetch_supercoach(url: str):
+    """SuperCoach's JSON, from the first way of asking that gets an answer. When none does, the
+    error lists what each was told."""
+    told = []
+    if shutil.which("curl"):
+        result = subprocess.run(
+            ["curl", "--silent", "--show-error", "--compressed", "--location", "--max-redirs", "10",
+             "--max-time", "60", "--user-agent", SC_CURL_AGENT, "--header", "Accept: application/json",
+             "--write-out", "\n%{http_code}", url],
+            capture_output=True, check=False,
+        )
+        body, _, status = result.stdout.rpartition(b"\n")
+        if result.returncode != 0:
+            said = result.stderr.decode(errors="replace").strip() or f"exit {result.returncode}"
+            told.append(said if said.startswith("curl:") else f"curl: {said}")
+        elif status != b"200":
+            told.append(f"curl: HTTP {status.decode(errors='replace') or '-'}")
+        else:
+            try:
+                return json.loads(body)
+            except ValueError:
+                told.append("curl: HTTP 200, not JSON")
+    try:
+        return fetch_json(url)
+    except urllib.error.HTTPError as error:
+        told.append(f"python: HTTP {error.code}")
+    except (OSError, ValueError) as error:
+        told.append(f"python: {type(error).__name__}: {error}")
+    raise ConnectionRefusedError(f"{url} refused every request ({'; '.join(told)})")
+
+
 def now_utc() -> datetime:
     return datetime.now(UTC).replace(microsecond=0)
 
@@ -235,7 +272,7 @@ def snapshot(root: Path, badges_path: Path, games: list[str]) -> int:
                     check_af_new_season(players, window["round_id"])
                 listed, owned = af_tables(players, window["round_id"], badges)
             else:
-                players = fetch_json(SC_PLAYERS.format(season=season, round=window["round_number"]))
+                players = fetch_supercoach(SC_PLAYERS.format(season=season, round=window["round_number"]))
                 taken = now_utc()
                 if not isinstance(players, list):
                     raise NotOpen(f"{GAME_NAMES[game]} answered with no player list")
