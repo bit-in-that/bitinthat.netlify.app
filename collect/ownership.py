@@ -97,20 +97,28 @@ def fetch_supercoach(url: str):
     told = []
     if shutil.which("curl"):
         result = subprocess.run(
-            ["curl", "--silent", "--show-error", "--compressed", "--max-time", "60",
-             "--user-agent", SC_CURL_AGENT, "--header", "Accept: application/json",
+            ["curl", "--silent", "--show-error", "--compressed", "--location", "--max-redirs", "10",
+             "--max-time", "60", "--user-agent", SC_CURL_AGENT, "--header", "Accept: application/json",
              "--write-out", "\n%{http_code}", url],
             capture_output=True, check=False,
         )
         body, _, status = result.stdout.rpartition(b"\n")
-        if result.returncode == 0 and status == b"200":
-            return json.loads(body)
-        told.append(f"curl: HTTP {status.decode() or '-'}" if result.returncode == 0
-                    else f"curl: {result.stderr.decode().strip()}")
+        if result.returncode != 0:
+            said = result.stderr.decode(errors="replace").strip() or f"exit {result.returncode}"
+            told.append(said if said.startswith("curl:") else f"curl: {said}")
+        elif status != b"200":
+            told.append(f"curl: HTTP {status.decode(errors='replace') or '-'}")
+        else:
+            try:
+                return json.loads(body)
+            except ValueError:
+                told.append("curl: HTTP 200, not JSON")
     try:
         return fetch_json(url)
     except urllib.error.HTTPError as error:
         told.append(f"python: HTTP {error.code}")
+    except (OSError, ValueError) as error:
+        told.append(f"python: {type(error).__name__}: {error}")
     raise ConnectionRefusedError(f"{url} refused every request ({'; '.join(told)})")
 
 
