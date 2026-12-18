@@ -52,7 +52,7 @@ The first time, `uv run --with playwright playwright install chromium` fetches t
 ## Publishing
 
 `.github/workflows/publish.yml` renders the site on GitHub and uploads it to Netlify.
-It runs on a push to `main`, after every ownership snapshot (so about every half hour in a pre-season), or by hand from the Actions tab.
+It runs on a push to `main`, after each collect run that saves an ownership snapshot (so about every half hour in a pre-season, and never out of season), or by hand from the Actions tab.
 Netlify builds nothing itself, so it stays on its free plan, and GitHub's runners are free while the repo is public.
 The workflow needs the `NETLIFY_AUTH_TOKEN` secret, and `_publish.yml` names the Netlify site.
 
@@ -91,7 +91,7 @@ It saves one snapshot of each game to the `ownership-data` branch, which holds n
 
 A snapshot is a new file of about 7 KB that is never rewritten, so a pre-season adds about 30 MB a game to that branch and nothing to `main`.
 The player list is rewritten only when a player is added or his details change, and a player who leaves the list keeps his row.
-The publish workflow then runs `collect/ownership.py pull`, which joins each season's snapshots into the four files above, and renders the site from them.
+When a run saves a snapshot, it then runs the publish workflow, which runs `collect/ownership.py pull`, which joins each season's snapshots into the four files above, and renders the site from them.
 
 It reads:
 
@@ -101,6 +101,7 @@ It reads:
 
 The season and the pre-season come from AFL Fantasy's `rounds.json`: the season is the year of its first round, and the pre-season lasts until that round ends.
 Outside it the job saves nothing, and it starts collecting again by itself when AFL Fantasy opens the next season.
+Round ids restart each season, so while AFL Fantasy's players still have ownership for any round but the first, that is last season's and nothing is saved for AFL Fantasy.
 
 A run fails, and GitHub emails about it, when AFL Fantasy can't be read, or when SuperCoach can't be read after it has given a snapshot that season.
 Before SuperCoach's first snapshot of a season its failures are only warnings on the run, because its site refuses requests before it opens too.
@@ -109,6 +110,7 @@ So once SuperCoach should be open, check that its page has switched to the new s
 A player's badge comes from `data/jumper_badges.csv`, because the BIT app's badge map isn't on GitHub's runners.
 `python dev/ownership_badges.py` rewrites it from the BIT app's repo beside this one; run it, and commit the file, when numbers change.
 The collector checks each badge against the club AFL Fantasy has him at, and gives a player with no number there his club's blank jumper.
+If AFL Fantasy's list can't be read, SuperCoach's snapshot is still saved, and each SuperCoach player keeps the badge already stored for him.
 
 GitHub turns off a scheduled workflow after 60 days with no activity in the repo.
 Out of season nothing may be committed for that long, so when a game opens, check the Actions tab and press "Enable workflow" on "Collect ownership" if it asks.

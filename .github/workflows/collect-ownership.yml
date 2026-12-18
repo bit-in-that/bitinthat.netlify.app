@@ -1,6 +1,6 @@
 # Saves a snapshot of AFL Fantasy's and SuperCoach's ownership every half hour of the pre-season, as
-# parquet files on the ownership-data branch (collect/ownership.py says how). The publish
-# workflow runs when this one finishes, so the site follows each snapshot.
+# parquet files on the ownership-data branch (collect/ownership.py says how). When a run saves a
+# snapshot, it then runs the publish workflow, so the site follows each snapshot.
 name: Collect ownership
 
 on:
@@ -20,6 +20,8 @@ jobs:
   collect:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      pushed: ${{ steps.commit.outputs.pushed }}
     steps:
       - name: Check out main
         uses: actions/checkout@v7
@@ -44,6 +46,7 @@ jobs:
         run: uv run collect/ownership.py snapshot .ownership-data
 
       - name: Commit and push it
+        id: commit
         working-directory: .ownership-data
         run: |
           git add -A
@@ -53,8 +56,18 @@ jobs:
             git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
               commit --quiet -m "Ownership snapshot $(date -u +'%Y-%m-%d %H:%M') UTC"
             git push origin ownership-data
+            echo "pushed=true" >> "$GITHUB_OUTPUT"
           fi
 
       - name: Fail if a game failed
         if: steps.snapshot.outcome == 'failure'
         run: exit 1
+
+  publish:
+    needs: collect
+    # Still publishes what one game saved when the other failed.
+    if: ${{ !cancelled() && needs.collect.outputs.pushed == 'true' }}
+    permissions:
+      contents: read
+    uses: ./.github/workflows/publish.yml
+    secrets: inherit

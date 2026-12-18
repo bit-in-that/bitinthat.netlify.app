@@ -1,14 +1,12 @@
 # Renders the site, running its R code, and publishes it to Netlify: on a push to main, after
-# every ownership snapshot, and by hand.
+# each collect run that saves an ownership snapshot (collect-ownership.yml calls it), and by hand.
 name: Quarto Publish
 
 on:
   workflow_dispatch:
   push:
     branches: main
-  workflow_run:
-    workflows: ["Collect ownership"]
-    types: [completed]
+  workflow_call:
 
 # One publish at a time; a newer one waiting replaces an older one waiting.
 concurrency:

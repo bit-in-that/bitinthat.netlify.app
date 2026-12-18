@@ -123,7 +123,12 @@ def badge_for(feed_id: int | None, squad_id: int | None, badges: dict[int, str])
 
 
 def af_tables(players: list[dict], round_id: str, badges: dict[int, str]) -> tuple[list[dict], list[dict]]:
-    """AFL Fantasy's list and ownership. Its id is Champion Data's, so it is its own feed_id."""
+    """AFL Fantasy's list and ownership. Its id is Champion Data's, so it is its own feed_id.
+    Round ids restart each season, so ownership for any other round is last season's."""
+    other_rounds = {key for p in players for key in (p.get("ownership") or {}) if key != round_id}
+    if other_rounds:
+        raise NotOpen(f"{GAME_NAMES['af']} still has last season's ownership "
+                      f"(rounds {', '.join(sorted(other_rounds, key=int))})")
     listed, owned = [], []
     for p in players:
         listed.append({
@@ -164,11 +169,16 @@ def players_table(rows: list[dict]) -> pa.Table:
 
 
 def save_players(path: Path, listed: list[dict]) -> bool:
-    """Write the list if it has changed, keeping the row of anyone it no longer has."""
+    """Write the list if it has changed, keeping the row of anyone it no longer has, and a player's
+    stored badge when there is no new one for him."""
     if path.exists():
         kept = {row["id"]: row for row in pq.read_table(path).to_pylist()}
         old = players_table(list(kept.values()))
-        kept.update({row["id"]: row for row in listed})
+        for row in listed:
+            stored = kept.get(row["id"])
+            if row["badge"] is None and stored is not None:
+                row = {**row, "badge": stored["badge"]}
+            kept[row["id"]] = row
         new = players_table(list(kept.values()))
         if new.equals(old):
             return False
@@ -201,14 +211,21 @@ def snapshot(root: Path, badges_path: Path, games: list[str]) -> int:
         return 0
 
     badges = read_badges(badges_path)
-    af_players = fetch_json(AF_PLAYERS)
-    squads = {p["id"]: p["squadId"] for p in af_players}
+    # SuperCoach takes each player's club from AFL Fantasy's list; without it, each stored badge is kept.
+    af_players: list[dict] | Exception
+    try:
+        af_players = fetch_json(AF_PLAYERS)
+        squads = {p["id"]: p["squadId"] for p in af_players}
+    except Exception as error:  # noqa: BLE001 - reported as AFL Fantasy's failure below
+        af_players, squads = error, {}
     folder = root / str(season)
     failed = False
     for game in games:
         started = any((folder / f"{game}_snapshots").glob("*.parquet"))
         try:
             if game == "af":
+                if isinstance(af_players, Exception):
+                    raise af_players
                 players, taken = af_players, now_utc()
                 listed, owned = af_tables(players, window["round_id"], badges)
             else:
