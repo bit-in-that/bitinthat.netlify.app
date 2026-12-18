@@ -72,7 +72,7 @@ ownership_daily <- function(game) {
 ownership_season_note <- function(game) {
   season <- ownership_season(game)
   newest <- max(ownership_seasons())
-  if (season == newest) return(NULL)
+  if (season == newest) return(invisible(NULL))
   htmltools::p(class = "bf-season-note", sprintf(
     "%s hasn't opened for %d yet, so these are its %d pre-season numbers. Its %d numbers start here once it does.",
     GAME_NAMES[[game]], newest, season, newest
