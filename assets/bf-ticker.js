@@ -4,6 +4,8 @@
 //   bfTicker.player(el, { data, player })    one player, with a search for the others
 //   bfTicker.compare(el, { data })           several; its show(ids, title, note) draws them, and
 //                                            listen(fn) tells fn the figures each time it draws
+//   bfTicker.badge(key)                      a player's jumper badge as HTML, for the tables
+//                                            beside a chart
 //
 //   data: the folder of snapshots (modules/ownership.R writes it)
 //
@@ -766,6 +768,5 @@
     return { show: show, listen: function (listener) { listeners.push(listener); } };
   }
 
-  // badge(key): a player's jumper badge as HTML, for the tables beside a chart.
   window.bfTicker = { player: player, compare: compare, badge: badge };
 })();
