@@ -1,0 +1,60 @@
+# Saves a snapshot of AFL Fantasy's and SuperCoach's ownership every hour of the pre-season, as
+# parquet files on the ownership-data branch (collect/ownership.py says how). The publish
+# workflow runs when this one finishes, so the site follows each snapshot.
+name: Collect ownership
+
+on:
+  schedule:
+    # GitHub starts scheduled runs late, and drops some, at the top of the hour.
+    - cron: "23 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: collect-ownership
+  cancel-in-progress: false
+
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+
+      - name: Check out the ownership-data branch
+        run: |
+          if git ls-remote --exit-code --heads origin ownership-data; then
+            git fetch --depth 1 origin ownership-data
+            git worktree add -B ownership-data .ownership-data FETCH_HEAD
+          else
+            git worktree add --orphan -b ownership-data .ownership-data
+          fi
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Take a snapshot
+        id: snapshot
+        # Collects each game on its own: if one fails, the other's snapshot is still saved, and
+        # the run fails after the commit below.
+        continue-on-error: true
+        run: uv run collect/ownership.py snapshot .ownership-data
+
+      - name: Commit and push it
+        working-directory: .ownership-data
+        run: |
+          git add -A
+          if git diff --cached --quiet; then
+            echo "Nothing new to save."
+          else
+            git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "Ownership snapshot $(date -u +'%Y-%m-%d %H:%M') UTC"
+            git push origin ownership-data
+          fi
+
+      - name: Fail if a game failed
+        if: steps.snapshot.outcome == 'failure'
+        run: exit 1

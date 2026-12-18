@@ -1,10 +1,19 @@
-# Renders the site, running its R code, and publishes it to Netlify.
+# Renders the site, running its R code, and publishes it to Netlify: on a push to main, after
+# every ownership snapshot, and by hand.
 name: Quarto Publish
 
 on:
   workflow_dispatch:
   push:
     branches: main
+  workflow_run:
+    workflows: ["Collect ownership"]
+    types: [completed]
+
+# One publish at a time; a newer one waiting replaces an older one waiting.
+concurrency:
+  group: publish
+  cancel-in-progress: false
 
 jobs:
   build-deploy:
@@ -14,6 +23,13 @@ jobs:
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
+
+      # The season still being collected, from the ownership-data branch.
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v10.4.2
+
+      - name: Build the ownership data
+        run: uv run collect/ownership.py pull
 
       # The same Quarto and R the site is written and checked with.
       - name: Set up Quarto
