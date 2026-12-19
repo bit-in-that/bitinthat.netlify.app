@@ -8,8 +8,8 @@
     uv run collect/ownership.py pull [--final]       build data/ownership/<season>/ from the
                                                      ownership-data branch on GitHub
 
-`snapshot` is what .github/workflows/collect-ownership.yml runs every half hour, in a checkout of the
-ownership-data branch. That branch holds only data, one folder a season:
+`snapshot` is what collect/collect_loop.sh (run by .github/workflows/collect-ownership.yml) runs every
+half hour, in a checkout of the ownership-data branch. That branch holds only data, one folder a season:
 
     <season>/af_players.parquet           the game's player list, in the site's columns
     <season>/af_snapshots/<time>.parquet  one snapshot: id, snapshot_time, ownership
@@ -69,6 +69,10 @@ PLAYERS_SCHEMA = pa.schema([
 SNAPSHOT_SCHEMA = pa.schema([
     ("id", pa.int32()), ("snapshot_time", pa.timestamp("us", tz="UTC")), ("ownership", pa.float64()),
 ])
+
+
+# What `snapshot` exits with when the pre-season is over, so collect/collect_loop.sh can stop.
+PRESEASON_OVER = 3
 
 
 class NotOpen(Exception):
@@ -241,14 +245,34 @@ def save_snapshot(folder: Path, owned: list[dict], taken: datetime) -> Path:
     return path
 
 
-def snapshot(root: Path, badges_path: Path, games: list[str]) -> int:
+def latest_snapshot(folder: Path) -> datetime | None:
+    """When the newest snapshot in a game's snapshot folder was taken, from its file's name."""
+    names = sorted(path.stem for path in folder.glob("*.parquet"))
+    return datetime.strptime(names[-1], "%Y%m%dT%H%M%SZ").replace(tzinfo=UTC) if names else None
+
+
+def snapshot(root: Path, badges_path: Path, games: list[str], min_gap: float = 0) -> int:
     """Save one snapshot of each game. A failure is an error once the game has a snapshot this
     season, and always for AFL Fantasy, which says when the pre-season is; before SuperCoach
-    opens, its failures are only warnings, since its site refuses requests then too."""
+    opens, its failures are only warnings, since its site refuses requests then too.
+
+    min_gap: minutes. A game whose newest snapshot is younger than this is left alone, so a run
+    that starts soon after the last one ended doesn't save twice.
+
+    Returns 0, 1 when a game failed, or PRESEASON_OVER."""
     window = preseason(fetch_json(AF_ROUNDS))
     season = window["season"]
     if now_utc() >= window["ends"]:
         print(f"The {season} pre-season ended {window['ends']:%d %B %Y}; nothing to collect.")
+        return PRESEASON_OVER
+
+    folder = root / str(season)
+    for game in list(games):
+        newest = latest_snapshot(folder / f"{game}_snapshots")
+        if newest and (now_utc() - newest).total_seconds() < min_gap * 60:
+            print(f"{GAME_NAMES[game]} {season}: last snapshot {newest:%H:%M} UTC is under {min_gap:g} minutes old; skipped.")
+            games.remove(game)
+    if not games:
         return 0
 
     badges = read_badges(badges_path)
@@ -259,7 +283,6 @@ def snapshot(root: Path, badges_path: Path, games: list[str]) -> int:
         squads = {p["id"]: p["squadId"] for p in af_players}
     except Exception as error:  # noqa: BLE001 - reported as AFL Fantasy's failure below
         af_players, squads = error, {}
-    folder = root / str(season)
     failed = False
     for game in games:
         started = any((folder / f"{game}_snapshots").glob("*.parquet"))
@@ -352,6 +375,8 @@ def main() -> int:
                       help="a checkout of the ownership-data branch")
     take.add_argument("--badges", default=REPO_ROOT / "data/jumper_badges.csv", type=Path)
     take.add_argument("--game", choices=list(GAME_NAMES), action="append", help="only this game (repeatable)")
+    take.add_argument("--min-gap", default=0, type=float, metavar="MINUTES",
+                      help="skip a game whose newest snapshot is younger than this")
     get = commands.add_parser("pull", help="build data/ownership/<season>/ from the ownership-data branch")
     get.add_argument("--remote", default="origin")
     get.add_argument("--dest", default=REPO_ROOT / "data/ownership", type=Path)
@@ -359,7 +384,7 @@ def main() -> int:
     args = parser.parse_args()
 
     if args.command == "snapshot":
-        return snapshot(args.folder, args.badges, args.game or list(GAME_NAMES))
+        return snapshot(args.folder, args.badges, args.game or list(GAME_NAMES), args.min_gap)
     return pull(args.remote, args.dest, args.final)
 
 

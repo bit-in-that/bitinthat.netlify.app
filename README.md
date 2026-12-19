@@ -18,7 +18,8 @@ modules/                    R the pages share
   badges.R                  players' jumper badges
   build_chart_files.R       run by Quarto before every render: writes the charts' data
 assets/                     styles, the charts' JavaScript, badges, club logos, the logo
-collect/ownership.py        saves the half-hourly ownership snapshots, and builds a season's files from them
+collect/ownership.py        saves ownership snapshots, and builds a season's files from them
+collect/collect_loop.sh     the Action's loop: a snapshot every half hour for about 5 and a half hours
 data/
   ownership/<season>/       one pre-season's ownership: four parquet files
   jumper_badges.csv         each player's jumper badge, for the ownership snapshots
@@ -52,7 +53,7 @@ The first time, `uv run --with playwright playwright install chromium` fetches t
 ## Publishing
 
 `.github/workflows/publish.yml` renders the site on GitHub and uploads it to Netlify.
-It runs on a push to `main`, after each collect run that saves an ownership snapshot (so about every half hour in a pre-season, and never out of season), or by hand from the Actions tab.
+It runs on a push to `main`, after each ownership snapshot (so every half hour in a pre-season, and never out of season), or by hand from the Actions tab.
 Netlify builds nothing itself, so it stays on its free plan, and GitHub's runners are free while the repo is public.
 The workflow needs the `NETLIFY_AUTH_TOKEN` secret, and `_publish.yml` names the Netlify site.
 
@@ -80,8 +81,16 @@ The 2026 files hold every hourly snapshot from 21 January to 20 March 2026, as c
 
 ### Collecting a pre-season
 
-`.github/workflows/collect-ownership.yml` runs `collect/ownership.py snapshot` every half hour, at 23 and 53 minutes past.
-It saves one snapshot of each game to the `ownership-data` branch, which holds nothing but data:
+`.github/workflows/collect-ownership.yml` runs `collect/collect_loop.sh`, which runs `collect/ownership.py snapshot` every half hour, on the hour and at half past, for about 5 and a half hours.
+After each snapshot it pushes the file to the `ownership-data` branch and starts a publish of the site.
+When the loop ends the run starts the next run of the workflow, so there is always one going.
+A run that finds a game saved in the last 25 minutes leaves it alone, so the hand-over doesn't save twice.
+
+The timing is done by the job itself because GitHub's scheduler can't be relied on: in the first day it started the workflow's schedule only every 3 to 5 hours, not every half hour.
+The schedule is kept as a restart, for if the chain ever breaks (a run is cancelled, or GitHub has an outage), and starts the loop again within a few hours.
+The job keeps one GitHub runner busy all pre-season, which is free while the repo is public.
+The loop stops, and doesn't start another, once the pre-season is over.
+Each half hour it saves one snapshot of each game to the `ownership-data` branch, which holds nothing but data:
 
 ```
 <season>/af_players.parquet              the player list, in the columns above
@@ -91,7 +100,7 @@ It saves one snapshot of each game to the `ownership-data` branch, which holds n
 
 A snapshot is a new file of about 7 KB that is never rewritten, so a pre-season adds about 30 MB a game to that branch and nothing to `main`.
 The player list is rewritten only when a player is added or his details change, and a player who leaves the list keeps his row.
-When a run saves a snapshot, it then runs the publish workflow, which runs `collect/ownership.py pull`, which joins each season's snapshots into the four files above, and renders the site from them.
+The publish each snapshot starts runs `collect/ownership.py pull`, which joins each season's snapshots into the four files above, and renders the site from them.
 
 It reads:
 
@@ -104,7 +113,8 @@ Outside it the job saves nothing, and it starts collecting again by itself when 
 Round ids restart each season, so before AFL Fantasy's first snapshot of a season, if its players still have ownership for any round but the first, that is last season's and nothing is saved for AFL Fantasy.
 Once the season has an AFL Fantasy snapshot this check is skipped, so ownership for later rounds appearing during the first round doesn't stop collection.
 
-A run fails, and GitHub emails about it, when AFL Fantasy can't be read, or when SuperCoach can't be read after it has given a snapshot that season.
+A run fails, and GitHub emails about it, when AFL Fantasy can't be read, when SuperCoach can't be read after it has given a snapshot that season, or when a snapshot can't be pushed.
+It is marked failed only at the end of its loop, after it has started the next run.
 Before SuperCoach's first snapshot of a season its failures are only warnings on the run, because its site refuses requests before it opens too.
 So once SuperCoach should be open, check that its page has switched to the new season; if it hasn't, the run's warning says what SuperCoach answered.
 
