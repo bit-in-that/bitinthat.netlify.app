@@ -54,7 +54,7 @@ jobs:
       # Not when the pre-season is over: the schedule starts it again when a new one opens.
       - name: Start the next run
         if: ${{ !cancelled() && steps.loop.outputs.ended != 'true' }}
-        run: gh workflow run collect-ownership.yml --ref main
+        run: gh workflow run collect-ownership.yml --ref main || { sleep 30; gh workflow run collect-ownership.yml --ref main; }
 
       - name: Fail if a game or a push failed
         if: ${{ steps.loop.outcome == 'failure' || steps.loop.outputs.failed == 'true' }}

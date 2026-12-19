@@ -23,6 +23,49 @@ interval="${INTERVAL:-1800}"
 output="${GITHUB_OUTPUT:-/dev/null}"
 end=$(( $(date +%s) + ${LOOP_MINUTES:-330} * 60 ))
 failed=false
+unpushed=false
+
+git_data() {
+  git -C "$data" -c user.name="github-actions[bot]" \
+    -c user.email="41898282+github-actions[bot]@users.noreply.github.com" "$@"
+}
+
+# Pushes the branch, and if the push is turned down, brings in what is on the remote first: every
+# snapshot is a new file, so putting this run's commits on top of it never conflicts.
+push_snapshots() {
+  local attempt
+  for attempt in 1 2 3; do
+    if git_data push --quiet origin ownership-data; then
+      return 0
+    fi
+    sleep $(( attempt * 10 ))
+    if git_data fetch --quiet origin ownership-data; then
+      git_data rebase --quiet FETCH_HEAD || git_data rebase --abort
+    fi
+  done
+  return 1
+}
+
+# Commits any new snapshot, then pushes every commit not yet on the remote, including ones whose
+# push failed on an earlier pass.
+save() {
+  if [ -n "$(git -C "$data" status --porcelain)" ]; then
+    git_data add -A
+    git_data commit --quiet -m "Ownership snapshot $(date -u +'%Y-%m-%d %H:%M') UTC"
+    unpushed=true
+  fi
+  if [ "$unpushed" = true ]; then
+    if push_snapshots; then
+      unpushed=false
+      gh workflow run publish.yml --ref main \
+        || { sleep 10; gh workflow run publish.yml --ref main; } \
+        || echo "::warning::Could not start a publish of the site."
+    else
+      echo "::error::Could not push the snapshots to the ownership-data branch."
+      failed=true
+    fi
+  fi
+}
 
 while true; do
   uv run collect/ownership.py snapshot "$data" --min-gap "${MIN_GAP:-25}"
@@ -35,19 +78,7 @@ while true; do
     failed=true
   fi
 
-  if [ -n "$(git -C "$data" status --porcelain)" ]; then
-    git -C "$data" add -A
-    git -C "$data" -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-      commit --quiet -m "Ownership snapshot $(date -u +'%Y-%m-%d %H:%M') UTC"
-    # A failed push is tried again once; what is not pushed stays in the checkout and goes up
-    # with the next snapshot.
-    if git -C "$data" push --quiet origin ownership-data || { sleep 10; git -C "$data" push --quiet origin ownership-data; }; then
-      gh workflow run publish.yml --ref main || echo "::warning::Could not start a publish of the site."
-    else
-      echo "::error::Could not push the snapshot to the ownership-data branch."
-      failed=true
-    fi
-  fi
+  save
 
   now=$(date +%s)
   next=$(( now - now % interval + interval ))
@@ -57,5 +88,10 @@ while true; do
   echo "Next snapshot at $(date -u -d "@$next" +'%H:%M' 2>/dev/null || echo "$next") UTC."
   sleep $(( next - now ))
 done
+
+if [ "$unpushed" = true ] || [ -n "$(git -C "$data" status --porcelain)" ]; then
+  sleep 30
+  save
+fi
 
 echo "failed=$failed" >> "$output"

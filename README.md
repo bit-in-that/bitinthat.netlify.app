@@ -19,7 +19,7 @@ modules/                    R the pages share
   build_chart_files.R       run by Quarto before every render: writes the charts' data
 assets/                     styles, the charts' JavaScript, badges, club logos, the logo
 collect/ownership.py        saves ownership snapshots, and builds a season's files from them
-collect/collect_loop.sh     the Action's loop: a snapshot every half hour for about 5 hours
+collect/collect_loop.sh     the Action's loop: a snapshot every half hour for about 5 and a half hours
 data/
   ownership/<season>/       one pre-season's ownership: four parquet files
   jumper_badges.csv         each player's jumper badge, for the ownership snapshots
