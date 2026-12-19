@@ -90,7 +90,7 @@ The timing is done by the job itself because GitHub's scheduler can't be relied 
 The schedule is kept as a restart, for if the chain ever breaks (a run is cancelled, or GitHub has an outage), and starts the loop again within a few hours.
 The job keeps one GitHub runner busy all pre-season, which is free while the repo is public.
 The loop stops, and doesn't start another, once the pre-season is over.
-It saves one snapshot of each game to the `ownership-data` branch, which holds nothing but data:
+Each half hour it saves one snapshot of each game to the `ownership-data` branch, which holds nothing but data:
 
 ```
 <season>/af_players.parquet              the player list, in the columns above
@@ -100,7 +100,7 @@ It saves one snapshot of each game to the `ownership-data` branch, which holds n
 
 A snapshot is a new file of about 7 KB that is never rewritten, so a pre-season adds about 30 MB a game to that branch and nothing to `main`.
 The player list is rewritten only when a player is added or his details change, and a player who leaves the list keeps his row.
-When a run saves a snapshot, it then runs the publish workflow, which runs `collect/ownership.py pull`, which joins each season's snapshots into the four files above, and renders the site from them.
+The publish each snapshot starts runs `collect/ownership.py pull`, which joins each season's snapshots into the four files above, and renders the site from them.
 
 It reads:
 
@@ -113,7 +113,8 @@ Outside it the job saves nothing, and it starts collecting again by itself when 
 Round ids restart each season, so before AFL Fantasy's first snapshot of a season, if its players still have ownership for any round but the first, that is last season's and nothing is saved for AFL Fantasy.
 Once the season has an AFL Fantasy snapshot this check is skipped, so ownership for later rounds appearing during the first round doesn't stop collection.
 
-A run fails, and GitHub emails about it, when AFL Fantasy can't be read, or when SuperCoach can't be read after it has given a snapshot that season.
+A run fails, and GitHub emails about it, when AFL Fantasy can't be read, when SuperCoach can't be read after it has given a snapshot that season, or when a snapshot can't be pushed.
+It is marked failed only at the end of its loop, after it has started the next run.
 Before SuperCoach's first snapshot of a season its failures are only warnings on the run, because its site refuses requests before it opens too.
 So once SuperCoach should be open, check that its page has switched to the new season; if it hasn't, the run's warning says what SuperCoach answered.
 

@@ -8,8 +8,8 @@
     uv run collect/ownership.py pull [--final]       build data/ownership/<season>/ from the
                                                      ownership-data branch on GitHub
 
-`snapshot` is what .github/workflows/collect-ownership.yml runs every half hour, in a checkout of the
-ownership-data branch. That branch holds only data, one folder a season:
+`snapshot` is what collect/collect_loop.sh (run by .github/workflows/collect-ownership.yml) runs every
+half hour, in a checkout of the ownership-data branch. That branch holds only data, one folder a season:
 
     <season>/af_players.parquet           the game's player list, in the site's columns
     <season>/af_snapshots/<time>.parquet  one snapshot: id, snapshot_time, ownership
