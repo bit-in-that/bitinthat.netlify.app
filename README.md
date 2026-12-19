@@ -18,7 +18,8 @@ modules/                    R the pages share
   badges.R                  players' jumper badges
   build_chart_files.R       run by Quarto before every render: writes the charts' data
 assets/                     styles, the charts' JavaScript, badges, club logos, the logo
-collect/ownership.py        saves the half-hourly ownership snapshots, and builds a season's files from them
+collect/ownership.py        saves ownership snapshots, and builds a season's files from them
+collect/collect_loop.sh     the Action's loop: a snapshot every half hour for about 5 hours
 data/
   ownership/<season>/       one pre-season's ownership: four parquet files
   jumper_badges.csv         each player's jumper badge, for the ownership snapshots
@@ -52,7 +53,7 @@ The first time, `uv run --with playwright playwright install chromium` fetches t
 ## Publishing
 
 `.github/workflows/publish.yml` renders the site on GitHub and uploads it to Netlify.
-It runs on a push to `main`, after each collect run that saves an ownership snapshot (so about every half hour in a pre-season, and never out of season), or by hand from the Actions tab.
+It runs on a push to `main`, after each ownership snapshot (so every half hour in a pre-season, and never out of season), or by hand from the Actions tab.
 Netlify builds nothing itself, so it stays on its free plan, and GitHub's runners are free while the repo is public.
 The workflow needs the `NETLIFY_AUTH_TOKEN` secret, and `_publish.yml` names the Netlify site.
 
@@ -80,9 +81,15 @@ The 2026 files hold every hourly snapshot from 21 January to 20 March 2026, as c
 
 ### Collecting a pre-season
 
-`.github/workflows/collect-ownership.yml` runs `collect/ownership.py snapshot` every ten minutes, because GitHub starts scheduled runs late and drops some.
-A run leaves a game alone when its newest snapshot is under 25 minutes old, so a snapshot is saved about every half hour whichever runs GitHub drops.
-Run by hand from the Actions tab, it always saves one.
+`.github/workflows/collect-ownership.yml` runs `collect/collect_loop.sh`, which runs `collect/ownership.py snapshot` every half hour, on the hour and at half past, for about 5 and a half hours.
+After each snapshot it pushes the file to the `ownership-data` branch and starts a publish of the site.
+When the loop ends the run starts the next run of the workflow, so there is always one going.
+A run that finds a game saved in the last 25 minutes leaves it alone, so the hand-over doesn't save twice.
+
+The timing is done by the job itself because GitHub's scheduler can't be relied on: in the first day it started the workflow's schedule only every 3 to 5 hours, not every half hour.
+The schedule is kept as a restart, for if the chain ever breaks (a run is cancelled, or GitHub has an outage), and starts the loop again within a few hours.
+The job keeps one GitHub runner busy all pre-season, which is free while the repo is public.
+The loop stops, and doesn't start another, once the pre-season is over.
 It saves one snapshot of each game to the `ownership-data` branch, which holds nothing but data:
 
 ```

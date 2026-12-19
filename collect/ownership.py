@@ -71,6 +71,10 @@ SNAPSHOT_SCHEMA = pa.schema([
 ])
 
 
+# What `snapshot` exits with when the pre-season is over, so collect/collect_loop.sh can stop.
+PRESEASON_OVER = 3
+
+
 class NotOpen(Exception):
     """The game answered, but has no ownership for the season yet."""
 
@@ -252,14 +256,15 @@ def snapshot(root: Path, badges_path: Path, games: list[str], min_gap: float = 0
     season, and always for AFL Fantasy, which says when the pre-season is; before SuperCoach
     opens, its failures are only warnings, since its site refuses requests then too.
 
-    min_gap: minutes. A game whose newest snapshot is younger than this is left alone, so a
-    workflow can try every few minutes (GitHub starts scheduled runs late and drops some) and
-    still save about one snapshot each half hour."""
+    min_gap: minutes. A game whose newest snapshot is younger than this is left alone, so a run
+    that starts soon after the last one ended doesn't save twice.
+
+    Returns 0, 1 when a game failed, or PRESEASON_OVER."""
     window = preseason(fetch_json(AF_ROUNDS))
     season = window["season"]
     if now_utc() >= window["ends"]:
         print(f"The {season} pre-season ended {window['ends']:%d %B %Y}; nothing to collect.")
-        return 0
+        return PRESEASON_OVER
 
     folder = root / str(season)
     for game in list(games):
