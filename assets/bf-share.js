@@ -270,11 +270,19 @@
     paint.text(percent(p.now), left + 2, top + size * 1.1 + 162, kanit(190), words);
 
     var x0 = M + 14, x1 = W - M - 14, highest = head + 102, floor = 1018, lowest = floor - 84;
-    var times = timeWords(chart);
+    var times = timeWords(chart), last = times.length - 1, timeFont = inter(28, 600);
+    // A date between that would run into an end's words, which are wider once they need the year,
+    // is left out, and so is its twin from the other end, so the dates left stay evenly spaced.
+    var startEdge = M + paint.widthOf(times[0], timeFont) + 24, endEdge = W - M - paint.widthOf(times[last], timeFont) - 24;
+    var crowded = times.map(function (time, k) {
+      var along = x0 + (x1 - x0) * k / last, half = paint.widthOf(time, timeFont) / 2;
+      return k % last !== 0 && (along - half < startEdge || along + half > endEdge);
+    });
     times.forEach(function (time, k) {
-      var last = times.length - 1, along = x0 + (x1 - x0) * k / last, end = k % last === 0;
+      var along = x0 + (x1 - x0) * k / last, end = k % last === 0;
       if (!end) paint.rule(along, highest - 44, along, floor, RULE, 2);
-      paint.text(time, k === 0 ? M : end ? W - M : along, floor + 46, inter(28, 600), end ? INK : MUTED,
+      if (crowded[k] || crowded[last - k]) return;
+      paint.text(time, k === 0 ? M : end ? W - M : along, floor + 46, timeFont, end ? INK : MUTED,
                  k === 0 ? "left" : end ? "right" : "center");
     });
     paint.rule(M, floor, W - M, floor, EDGE, 3);
