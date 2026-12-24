@@ -65,7 +65,7 @@ GitHub switched the workflow's old hourly version off for inactivity, so press "
 ## Sharing a chart
 
 Share, on an ownership chart, paints what is on the screen as a picture to post, 1080 pixels wide.
-One player is his badge, name and number in his club's colours, over his line; several are a list, a line each.
+One player is his badge, name and number in his club's colours, over his line; several are a list, each with his line, number and change.
 The reader's browser makes the picture, so nothing is uploaded or kept.
 
 On a phone the picture goes to the phone's own share menu, which has X and Instagram in it.

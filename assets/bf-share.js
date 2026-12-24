@@ -9,7 +9,7 @@
 //            players }             [{ name, position, badge, values }], values (or null) at times
 //
 // One player is his badge, name and number in his club's colours, over his line. Several are a
-// list, a line each. Always in the light theme, since the picture leaves the site.
+// list, each with his line, number and change. Always in the light theme, since the picture leaves the site.
 //
 // Needs assets/bf-ticker.js, for its words and numbers.
 (function () {
@@ -108,6 +108,17 @@
       box: function (x, y, w, h, colour) {
         on.fillStyle = colour;
         on.fillRect(x, y, w, h);
+      },
+      // A box with rounded corners.
+      pill: function (x, y, w, h, corner, colour) {
+        on.fillStyle = colour;
+        on.beginPath();
+        on.moveTo(x + corner, y);
+        on.arcTo(x + w, y, x + w, y + h, corner);
+        on.arcTo(x + w, y + h, x, y + h, corner);
+        on.arcTo(x, y + h, x, y, corner);
+        on.arcTo(x, y, x + w, y, corner);
+        on.fill();
       },
       // A white edge for words to be painted over.
       halo: function (words, x, y, font, align) {
@@ -323,38 +334,45 @@
     paint.box(0, 0, W, HEAD, RED);
     paint.molecule(W - M, (HEAD - 104) / 2, 104);
     var room = W - 2 * M - 104 - 40, size = paint.fit(chart.title, kanit, 62, room);
+    var bold = function (size) { return inter(size, 700); };
     paint.middle(chart.title, M, HEAD / 2 - (chart.note ? 20 : 0), kanit(size), WHITE);
     if (chart.note) paint.middle(chart.note, M, HEAD / 2 + 36, inter(30, 600), WHITE);
 
-    // Where every row's line starts and ends, with its first number to the left and its last to the right.
-    var x0 = 606, x1 = 828, start = x0 - 30, end = W - M;
-    paint.text(endWords(chart, chart.from), start, HEAD + KEY - 22, inter(30, 700), INK, "right");
-    paint.text(endWords(chart, chart.to), end, HEAD + KEY - 22, inter(30, 700), INK, "right");
+    // Where every row's line starts and ends, under the dates it runs between.
+    var x0 = 480, x1 = 780, dot = roomy ? 10 : 8;
+    var dates = [endWords(chart, chart.from), endWords(chart, chart.to)];
+    // Within a day the hours tell the ends apart.
+    if (dates[0] === dates[1]) dates = [window.bfTicker.hourWords(chart.from), window.bfTicker.hourWords(chart.to)];
+    var date = bold(paint.fit(dates.join("    "), bold, 30, x1 - x0 + 2 * dot));
+    paint.text(dates[0], x0 - dot, HEAD + KEY - 22, date, INK);
+    paint.text(dates[1], x1 + dot, HEAD + KEY - 22, date, INK, "right");
     paint.rule(M, HEAD + KEY - 1, W - M, HEAD + KEY - 1, EDGE, 2);
 
     // One scale for all the rows, so a steeper line is a bigger move.
     var scale = tall / 2 / Math.max.apply(null, players.map(function (p) { return Math.max(p.high - p.low, 0.1); }));
-    var badgeTall = Math.min(104, tall - 22), nameLeft = M + badgeTall * BADGE_W / BADGE_H + 24, most = roomy ? 34 : 32;
-    var bold = function (size) { return inter(size, 700); };
+    var badgeTall = Math.min(104, tall - 22), nameLeft = M + badgeTall * BADGE_W / BADGE_H + 24, nameRoom = x0 - dot - 18 - nameLeft;
+    var most = roomy ? 38 : 32, pillFont = inter(roomy ? 29 : 24, 600), pillTall = roomy ? 41 : 33;
     players.forEach(function (p, i) {
-      var top = HEAD + KEY + tall * i, middle = top + tall / 2, centre = (p.high + p.low) / 2;
+      var top = HEAD + KEY + tall * i, middle = top + tall / 2, centre = (p.high + p.low) / 2, name = p.name;
       if (i) paint.rule(M, top + 1, W - M, top + 1, RULE, 2);
       if (p.badge) paint.badge(p.badge, M, middle - badgeTall / 2, badgeTall);
 
-      var nameRoom = start - paint.widthOf("88.88%", inter(roomy ? 32 : 29, 500)) - 18 - nameLeft, name = p.name;
       // A long name keeps its size by losing its first name to an initial.
       if (paint.fit(name, bold, most, nameRoom) < most * 0.8) name = name.replace(/^(\S)\S*/, "$1.");
-      paint.middle(name, nameLeft, middle - (roomy ? 17 : 0), bold(paint.fit(name, bold, most, nameRoom)), INK);
-      if (roomy) paint.middle(p.position, nameLeft, middle + 21, inter(27, 500), MUTED);
+      paint.middle(name, nameLeft, middle - (roomy ? 20 : 17), bold(paint.fit(name, bold, most, nameRoom)), INK);
+      paint.middle(p.position, nameLeft, middle + (roomy ? 23 : 19), inter(roomy ? 27 : 24, 500), MUTED);
 
       drawLine(paint, chart, p, {
         x: function (t) { return x0 + (t - chart.from) / (chart.to - chart.from) * (x1 - x0); },
         y: function (value) { return middle - (value - centre) * scale; },
-        right: x1, floor: top + tall - 8, line: roomy ? 6 : 5, dot: roomy ? 10 : 8
+        right: x1, floor: top + tall - 8, line: roomy ? 6 : 5, dot: dot
       });
-      // A player listed part way through the range has no number at its start.
-      paint.middle(p.values[0] === null ? "-" : percent(p.start), start, middle, inter(roomy ? 32 : 29, 500), MUTED, "right");
-      paint.middle(percent(p.now), end, middle, inter(roomy ? 42 : 38, 700), INK, "right");
+
+      // The number now, over its change in a box of the line's colour.
+      var change = window.bfTicker.change(p.now - p.start).text, pillWide = Math.max(roomy ? 124 : 104, paint.widthOf(change, pillFont) + 28);
+      paint.middle(percent(p.now), W - M, middle - (roomy ? 26 : 21), inter(roomy ? 42 : 35, 700), INK, "right");
+      paint.pill(W - M - pillWide, middle + (roomy ? 3 : 2), pillWide, pillTall, roomy ? 10 : 8, LINES[p.way]);
+      paint.middle(change, W - M - 14, middle + (roomy ? 3 : 2) + pillTall / 2, pillFont, WHITE, "right");
     });
     drawFoot(paint, height);
   }
@@ -376,7 +394,7 @@
   }
 
   function makePicture(chart) {
-    var words = chart.players.map(function (p) { return p.name; }).join("") + chart.title + chart.note + "0123456789.%$";
+    var words = chart.players.map(function (p) { return p.name; }).join("") + chart.title + chart.note + "0123456789.%$+\u2212";
     return Promise.all([loadBadges(chart.players), loadLogo(), loadFonts(words)]).then(function (loaded) {
       var canvas = document.createElement("canvas");
       canvas.width = W;
