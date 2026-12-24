@@ -655,6 +655,10 @@ main .bf-ticker-keys {
 // a sheet up from the bottom with the picture over them.
 
 .bf-share {
+  // How wide the picture is, from the window alone. With --bf-share-tall, its height for each
+  // pixel of that, its size is exact. Left to work the height out from the picture's shape, Safari
+  // on an iPhone made its row too short and put the buttons over the picture.
+  --bf-share-wide: min(415px, (100vw - 114px) * 0.533);
   box-sizing: border-box;
   width: min(860px, 100vw - 32px);
   max-height: calc(100dvh - 32px);
@@ -665,17 +669,21 @@ main .bf-ticker-keys {
   color: var(--bf-fg);
   box-shadow: 0 24px 64px -16px rgb(17 18 20 / 45%);
 }
-.bf-share[open] {
+// It takes the focus as it opens, to be read out, and isn't a control to put a ring around.
+.bf-share:focus { outline: none; }
+.bf-share[open] { animation: bf-fade-in 150ms ease-out; }
+// The grid is inside the pop-up, since Safari before 26.5 makes a pop-up that is a grid itself as
+// tall as the window.
+.bf-share-parts {
   display: grid;
-  grid-template: "picture head" auto "picture ways" 1fr / minmax(0, 416fr) minmax(0, 364fr);
+  grid-template: "picture head" auto "picture ways" 1fr / var(--bf-share-wide) minmax(0, 1fr);
   gap: 16px 32px;
-  animation: bf-fade-in 150ms ease-out;
 }
 .bf-share::backdrop { background: rgb(17 18 20 / 45%); }
 .bf-share-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; }
 .bf-share-head h2 { margin: 0; padding: 0; border: 0; font-family: $bf-heading-font; font-size: 22px; font-style: italic; font-weight: 700; line-height: 1.2; }
 .bf-share-close { margin: -4px -8px -4px 0; }
-.bf-share-picture { grid-area: picture; align-self: start; overflow: hidden; border-radius: 12px; background: #FFFFFF; box-shadow: 0 0 0 1px var(--bf-hairline-strong); }
+.bf-share-picture { grid-area: picture; align-self: start; width: var(--bf-share-wide); height: calc(var(--bf-share-wide) * var(--bf-share-tall)); overflow: hidden; border-radius: 12px; background: #FFFFFF; box-shadow: 0 0 0 1px var(--bf-hairline-strong); }
 .bf-share-picture img { display: block; width: 100%; height: 100%; }
 .bf-share-ways { grid-area: ways; display: flex; flex-direction: column; gap: 8px; }
 .bf-share-ways label { margin-bottom: -2px; font-size: 14px; font-weight: 600; }
@@ -694,11 +702,13 @@ main .bf-ticker-keys {
 .bf-share-ways .bf-button { flex: 1 0 auto; gap: 10px; height: 48px; border-radius: 10px; font-size: 15px; font-weight: 600; }
 .bf-share-ways > .bf-button { flex: none; }
 .bf-share-ways .bf-button .bi { font-size: 18px; line-height: 1; }
-.bf-share-keep { display: flex; gap: 8px; }
+.bf-share-keep { display: flex; flex-wrap: wrap; gap: 8px; }
 .bf-share-note { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
 
 @media (max-width: 767.98px) {
   .bf-share {
+    // Short enough to leave the buttons on the screen under it.
+    --bf-share-wide: min(100vw - 40px, 312px, max(180px, (94dvh - 260px) * 0.8));
     width: 100%;
     max-width: none;
     max-height: 94dvh;
@@ -707,12 +717,10 @@ main .bf-ticker-keys {
     border-width: 1px 0 0;
     border-radius: 16px 16px 0 0;
   }
-  .bf-share[open] {
-    grid-template: "head" auto "picture" auto "ways" auto / minmax(0, 1fr);
-    animation: bf-sheet-in 250ms cubic-bezier(0.32, 0.72, 0, 1);
-  }
-  // Short enough to leave the buttons on the screen under it.
-  .bf-share-picture { justify-self: center; width: min(100%, 312px, (94dvh - 260px) * 0.8); }
+  .bf-share[open] { animation: bf-sheet-in 250ms cubic-bezier(0.32, 0.72, 0, 1); }
+  // One part after another, so the buttons start where the picture ends.
+  .bf-share-parts { display: block; }
+  .bf-share-picture { margin: 16px auto; }
   .bf-share-close { width: 44px; height: 44px; margin: -10px -12px -10px 0; }
   // At 16px a phone doesn't zoom in on the field when it is tapped.
   .bf-share-words { font-size: 16px; }

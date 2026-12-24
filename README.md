@@ -50,7 +50,7 @@ Without the `pull`, the ownership pages show the newest season committed to `dat
 
 If the R on your PATH is not 4.3.1, point Quarto at it first, for example `export QUARTO_R="C:/Program Files/R/R-4.3.1/bin"`.
 
-After a render, `uv run dev/check_site.py` opens every built page in a browser, at a desktop's width and a phone's, and lists anything broken: a page or file that is missing, a script error, a chart or table that didn't draw, an ownership chart that Share makes no picture of.
+After a render, `uv run dev/check_site.py` opens every built page in a browser, at a desktop's width and a phone's, and lists anything broken: a page or file that is missing, a script error, a chart or table that didn't draw, an ownership chart that Share makes no picture of, or whose Share pop-up puts its buttons over the picture.
 The first time, `uv run --with playwright playwright install chromium` fetches the browser it uses.
 
 ## Publishing
