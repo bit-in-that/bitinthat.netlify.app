@@ -455,16 +455,17 @@
     var chart = measure(shown), phone = canHandOver(), url = null, file = null, back = document.activeElement;
     var dialog = document.createElement("dialog");
     dialog.className = "bf-share";
+    dialog.tabIndex = -1;
     dialog.setAttribute("aria-labelledby", "bf-share-title");
     dialog.innerHTML =
-      '<div class="bf-share-head"><h2 id="bf-share-title">Share this chart</h2>' +
+      '<div class="bf-share-parts"><div class="bf-share-head"><h2 id="bf-share-title">Share this chart</h2>' +
       '<button type="button" class="bf-icon-button bf-share-close" aria-label="Close"><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>' +
-      '<div class="bf-share-picture" style="aspect-ratio: ' + W + " / " + heightFor(chart.players.length) + '"></div>' +
+      '<div class="bf-share-picture" style="--bf-share-tall: ' + heightFor(chart.players.length) / W + '"></div>' +
       '<div class="bf-share-ways">' + (phone ? button("send", "twitter-x instagram", "Share to an app", " bf-button-primary") :
         '<label for="bf-share-words">Words for your post</label><textarea id="bf-share-words" class="bf-share-words" rows="5"></textarea>' +
         button("x", "twitter-x", "Post on X", " bf-button-primary") + button("instagram", "instagram", "Post on Instagram")) +
       '<div class="bf-share-keep">' + (canCopy() ? button("copy", "copy", "Copy picture") : "") + button("save", "download", "Save picture") + "</div>" +
-      '<p class="bf-share-note" role="status"></p></div>';
+      '<p class="bf-share-note" role="status"></p></div></div>';
     function part(name) { return dialog.querySelector(".bf-share-" + name); }
     function say(html) { part("note").innerHTML = html; }
 
@@ -532,6 +533,8 @@
     document.body.appendChild(dialog);
     document.documentElement.classList.add("bf-pane-open");
     dialog.showModal();
+    // Else the first button has it, and a phone draws a ring around the X.
+    dialog.focus();
 
     makePicture(chart).then(function (blob) {
       if (!dialog.isConnected) return;

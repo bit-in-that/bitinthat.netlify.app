@@ -11,7 +11,8 @@ Run from the site's root after `quarto render`:
 (The first time, `uv run --with playwright playwright install chromium` fetches the browser.)
 
 A page fails if it doesn't load, asks for a file of the site's that isn't there, throws a script
-error, should draw a chart or fill a table and doesn't, or has a Share button that makes no picture.
+error, should draw a chart or fill a table and doesn't, or has a Share button that makes no picture
+or puts its buttons over the picture.
 Each page is checked at a desktop's width and a phone's.
 """
 
@@ -45,6 +46,13 @@ PAGES = {
 }
 # The ownership charts' Share button, and the picture it makes.
 SHARE, PICTURE = ".bf-ticker-share", ".bf-share-picture img"
+OVERLAP = """() => {
+    const picture = document.querySelector(".bf-share-picture").getBoundingClientRect();
+    return [...document.querySelectorAll(".bf-share button")].some(button => {
+        const box = button.getBoundingClientRect();
+        return box.top < picture.bottom && box.bottom > picture.top && box.left < picture.right && box.right > picture.left;
+    });
+}"""
 SCREENS = {"desktop": (1280, 900), "phone": (390, 844)}
 
 
@@ -98,6 +106,8 @@ def main() -> int:
                     try:
                         page.click(SHARE, timeout=15000)
                         page.wait_for_selector(PICTURE, timeout=15000)
+                        if page.evaluate(OVERLAP):
+                            found.append("Share's buttons are over its picture")
                     except PlaywrightTimeout:
                         found.append("Share made no picture of the chart")
                 page.close()
