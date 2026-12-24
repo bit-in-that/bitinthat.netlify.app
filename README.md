@@ -17,7 +17,10 @@ modules/                    R the pages share
   ticker.R                  the ownership chart's place on a page
   badges.R                  players' jumper badges
   build_chart_files.R       run by Quarto before every render: writes the charts' data
-assets/                     styles, the charts' JavaScript, badges, club logos, the logo
+assets/                     styles, badges, club logos, the logo, and the charts' JavaScript
+  bf-ticker.js              the ownership charts
+  bf-share.js               their Share button: the chart as a picture, and the ways to post it
+  bf-charts.js              the pricing pages' charts, in the site's colours
 collect/ownership.py        saves ownership snapshots, and builds a season's files from them
 collect/collect_loop.sh     the Action's loop: a snapshot every half hour for about 5 and a half hours
 data/
@@ -47,7 +50,7 @@ Without the `pull`, the ownership pages show the newest season committed to `dat
 
 If the R on your PATH is not 4.3.1, point Quarto at it first, for example `export QUARTO_R="C:/Program Files/R/R-4.3.1/bin"`.
 
-After a render, `uv run dev/check_site.py` opens every built page in a browser, at a desktop's width and a phone's, and lists anything broken: a page or file that is missing, a script error, a chart or table that didn't draw.
+After a render, `uv run dev/check_site.py` opens every built page in a browser, at a desktop's width and a phone's, and lists anything broken: a page or file that is missing, a script error, a chart or table that didn't draw, an ownership chart that Share makes no picture of.
 The first time, `uv run --with playwright playwright install chromium` fetches the browser it uses.
 
 ## Publishing
@@ -58,6 +61,16 @@ Netlify builds nothing itself, so it stays on its free plan, and GitHub's runner
 The workflow needs the `NETLIFY_AUTH_TOKEN` secret, and `_publish.yml` names the Netlify site.
 
 GitHub switched the workflow's old hourly version off for inactivity, so press "Enable workflow" once on the Actions tab.
+
+## Sharing a chart
+
+Share, on an ownership chart, paints what is on the screen as a picture to post, 1080 pixels wide.
+One player is his badge, name and number in his club's colours, over his line; several are a list, a line each.
+The reader's browser makes the picture, so nothing is uploaded or kept.
+
+On a phone the picture goes to the phone's own share menu, which has X and Instagram in it.
+On a computer a site can't hand X or Instagram a picture.
+So "Post on X" copies the picture and opens X with the post's words written, for the reader to paste the picture in, and "Post on Instagram" saves the picture and opens Instagram.
 
 ## The ownership data
 

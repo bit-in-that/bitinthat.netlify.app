@@ -1,10 +1,11 @@
-# The ownership charts (assets/bf-ticker.js). A page that shows one must load that script in its
-# header, and have modules/badges.R and modules/ownership.R sourced.
+# The ownership charts (assets/bf-ticker.js) and their Share button (assets/bf-share.js). A page
+# that shows one must load both scripts in its header, and have modules/badges.R and
+# modules/ownership.R sourced.
 
 # game: "af" or "sc"
 # call: JavaScript that draws the chart, given the element `el` and its options `o`
 ownership_ticker <- function(game, call) {
-  options <- list(data = paste0("json_data/", game))
+  options <- list(data = paste0("json_data/", game), game = GAME_NAMES[[game]])
   badges <- list(
     colours = as.list(BADGE_COLOURS),
     lines = CLUB_LINES,
@@ -26,7 +27,7 @@ player_ticker <- function(game) {
   ownership_ticker(game, sprintf("o.player = \"%s\"; bfTicker.player(el, o);", OWNERSHIP_DEFAULT_PLAYER[[game]]))
 }
 
-# Several players', drawn by the page: ownershipChart.show(ids, title, note).
+# Several players', drawn by the page: ownershipChart.show(ids, title, note, headline).
 comparison_ticker <- function(game) {
   ownership_ticker(game, "window.ownershipChart = bfTicker.compare(el, o);")
 }

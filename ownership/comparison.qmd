@@ -3,6 +3,7 @@ title: "AFL Fantasy Ownership Comparison"
 include-in-header:
   - text: |
       <script src="../assets/bf-ticker.js"></script>
+      <script src="../assets/bf-share.js"></script>
 ---
 
 ```{r}
@@ -151,7 +152,7 @@ function applyFilters() {
     .map(chosenWords)
     .join(', ');
   // The table follows when the chart has drawn these players.
-  ownershipChart.show(charted, `Top ${count} players`, note);
+  ownershipChart.show(charted, `Top ${count} players`, note, 'Most owned in AFL Fantasy');
 }
 
 ownershipChart.listen(({ range, moves }) => {
