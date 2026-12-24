@@ -168,7 +168,7 @@ nav[role="doc-toc"] a.active { color: var(--bf-fg); border-left-color: var(--bf-
 }
 .bf-button:hover { background: var(--bf-hover); text-decoration: none; }
 .bf-button:active { background: var(--bf-pressed); }
-.bf-button-primary { background: var(--bf-red-fill); color: var(--bf-on-red); border-color: transparent; }
+.bf-button-primary, .bf-button-primary:hover, .bf-button-primary:active { background: var(--bf-red-fill); color: var(--bf-on-red); border-color: transparent; }
 .bf-button-primary:hover { filter: brightness(0.92); }
 .bf-button:disabled { opacity: 0.5; cursor: not-allowed; filter: none; }
 // The height of the fields beside it, for a button in a row of controls.
@@ -486,7 +486,7 @@ html.bf-pane-open { overflow: hidden; }
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px 24px;
+  gap: 12px;
   padding-bottom: 16px;
   border-bottom: 1px solid var(--bf-hairline-strong);
 }
@@ -496,7 +496,7 @@ html.bf-pane-open { overflow: hidden; }
 .bf-ticker-title { margin-right: 10px; font-size: 28px; font-weight: 700; line-height: 1.15; letter-spacing: -0.02em; }
 .bf-ticker-sub { font-size: 16px; color: var(--bf-muted-fg); }
 
-.bf-ticker-search { position: relative; width: 240px; }
+.bf-ticker-search { position: relative; width: 240px; margin-left: auto; }
 .bf-ticker-search input[type="search"] { width: 100%; }
 .bf-ticker-search ul {
   position: absolute;
@@ -616,7 +616,12 @@ main .bf-ticker-keys {
 @media (max-width: 767.98px) {
   .bf-ticker { padding: 16px; }
   .bf-ticker-title { font-size: 24px; }
+  // The search goes over the name, so that a screenshot from the name down is all chart.
+  .bf-ticker-search { order: -1; }
   .bf-ticker-search, .bf-ticker-search ul { width: 100%; max-width: none; }
+  .bf-ticker-name { flex: 1; }
+  .bf-ticker-share { flex: none; width: 44px; height: 44px; padding: 0; font-size: 18px; }
+  .bf-ticker-share span { display: none; }
   // At 16px a phone doesn't zoom in on the field when it is tapped.
   .bf-ticker-search input[type="search"] { height: 40px; font-size: 16px; }
   .bf-ticker-ranges { display: flex; width: 100%; border-radius: 19px; }
@@ -643,6 +648,78 @@ main .bf-ticker-keys {
 @container bf-ticker (max-width: 299.98px) {
   .bf-ticker-stats { grid-template-columns: repeat(3, auto); }
   .bf-ticker-stats div { padding: 0 8px; }
+}
+
+// ---- Sharing a chart ------------------------------------------------------------------------
+// The pop-up assets/bf-share.js opens: the picture beside the ways to post it, or, on a phone,
+// a sheet up from the bottom with the picture over them.
+
+.bf-share {
+  box-sizing: border-box;
+  width: min(860px, 100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  padding: 24px;
+  border: 1px solid var(--bf-hairline);
+  border-radius: 16px;
+  background: var(--bf-pane);
+  color: var(--bf-fg);
+  box-shadow: 0 24px 64px -16px rgb(17 18 20 / 45%);
+}
+.bf-share[open] {
+  display: grid;
+  grid-template: "picture head" auto "picture ways" 1fr / minmax(0, 416fr) minmax(0, 364fr);
+  gap: 16px 32px;
+  animation: bf-fade-in 150ms ease-out;
+}
+.bf-share::backdrop { background: rgb(17 18 20 / 45%); }
+.bf-share-head { grid-area: head; display: flex; align-items: center; justify-content: space-between; }
+.bf-share-head h2 { margin: 0; padding: 0; border: 0; font-family: $bf-heading-font; font-size: 22px; font-style: italic; font-weight: 700; line-height: 1.2; }
+.bf-share-close { margin: -4px -8px -4px 0; }
+.bf-share-picture { grid-area: picture; align-self: start; overflow: hidden; border-radius: 12px; background: #FFFFFF; box-shadow: 0 0 0 1px var(--bf-hairline-strong); }
+.bf-share-picture img { display: block; width: 100%; height: 100%; }
+.bf-share-ways { grid-area: ways; display: flex; flex-direction: column; gap: 8px; }
+.bf-share-ways label { margin-bottom: -2px; font-size: 14px; font-weight: 600; }
+.bf-share-words {
+  width: 100%;
+  margin-bottom: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--bf-hairline-strong);
+  border-radius: 8px;
+  background: var(--bf-bg);
+  color: var(--bf-fg);
+  font-size: 14px;
+  line-height: 1.5;
+  resize: vertical;
+}
+.bf-share-ways .bf-button { flex: 1 0 auto; gap: 10px; height: 48px; border-radius: 10px; font-size: 15px; font-weight: 600; }
+.bf-share-ways > .bf-button { flex: none; }
+.bf-share-ways .bf-button .bi { font-size: 18px; line-height: 1; }
+.bf-share-keep { display: flex; gap: 8px; }
+.bf-share-note { margin: 4px 0 0; font-size: 14px; line-height: 1.45; }
+
+@media (max-width: 767.98px) {
+  .bf-share {
+    width: 100%;
+    max-width: none;
+    max-height: 94dvh;
+    margin: auto 0 0;
+    padding: 20px 20px calc(20px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+  .bf-share[open] {
+    grid-template: "head" auto "picture" auto "ways" auto / minmax(0, 1fr);
+    animation: bf-sheet-in 250ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  // Short enough to leave the buttons on the screen under it.
+  .bf-share-picture { justify-self: center; width: min(100%, 312px, (94dvh - 260px) * 0.8); }
+  .bf-share-close { width: 44px; height: 44px; margin: -10px -12px -10px 0; }
+  // At 16px a phone doesn't zoom in on the field when it is tapped.
+  .bf-share-words { font-size: 16px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bf-share[open] { animation: none; }
 }
 
 // ---- Home page --------------------------------------------------------------------------

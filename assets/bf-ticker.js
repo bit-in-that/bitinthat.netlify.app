@@ -2,12 +2,15 @@
 // range picked, its line, and the change in each stretch of time underneath.
 //
 //   bfTicker.player(el, { data, player })    one player, with a search for the others
-//   bfTicker.compare(el, { data })           several; its show(ids, title, note) draws them, and
-//                                            listen(fn) tells fn the figures each time it draws
+//   bfTicker.compare(el, { data })           several; its show(ids, title, note, headline) draws
+//                                            them, and listen(fn) tells fn the figures each time
+//                                            it draws
 //   bfTicker.badge(key)                      a player's jumper badge as HTML, for the tables
 //                                            beside a chart
 //
 //   data: the folder of snapshots (modules/ownership.R writes it)
+//   game: the game's name, for the picture its Share button makes (assets/bf-share.js, which uses
+//         the rest of what bfTicker holds)
 //
 // Every colour is the stylesheet's (assets/bit-fantasy.scss), so a change of theme needs nothing
 // here, but for the clubs' colours (window.BF_BADGES.lines), which the stylesheet places.
@@ -475,25 +478,34 @@
     });
   }
 
+  // Where a jumper number's digits stand on a badge: each one's place along, and the matrix that
+  // centres them all on the shield.
+  function badgeDigits(number) {
+    var along = 0, left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity;
+    var places = String(number).split("").map(function (digit) {
+      var g = window.BF_BADGES.digits[digit], x = along;
+      left = Math.min(left, x + g.min_x);
+      right = Math.max(right, x + g.max_x);
+      bottom = Math.min(bottom, g.min_y);
+      top = Math.max(top, g.max_y);
+      along += g.adv;
+      return { digit: digit, x: x };
+    });
+    return { places: places, matrix: [0.36826, 0, 0, -0.44191, Number((315.887 - 0.36826 * (left + right) / 2).toFixed(3)),
+                                      Number((510.954 + 0.44191 * (bottom + top) / 2).toFixed(3))] };
+  }
+
   // A player's jumper badge, as modules/badges.R draws it (its digits' sizes are in window.BF_BADGES).
   function badge(key) {
     if (!key) return "";
     var cut = key.lastIndexOf("_"), club = key.slice(0, cut), number = parseInt(key.slice(cut + 1), 10);
     var html = '<img src="../assets/badges/' + club + '.svg" alt="" width="20" height="28">';
     if (!isNaN(number)) {
-      var along = 0, left = Infinity, right = -Infinity, bottom = Infinity, top = -Infinity, uses = "";
-      String(number).split("").forEach(function (digit) {
-        var g = window.BF_BADGES.digits[digit];
-        left = Math.min(left, along + g.min_x);
-        right = Math.max(right, along + g.max_x);
-        bottom = Math.min(bottom, g.min_y);
-        top = Math.max(top, g.max_y);
-        uses += '<use href="#bf-d-' + digit + '" x="' + along + '"/>';
-        along += g.adv;
-      });
+      var digits = badgeDigits(number);
       html += '<svg class="bf-badge-num" viewBox="0 0 658.43 920.64" fill="' + window.BF_BADGES.colours[club] + '" aria-hidden="true">' +
-        '<g transform="matrix(0.36826 0 0 -0.44191 ' + (315.887 - 0.36826 * (left + right) / 2).toFixed(3) + " " +
-        (510.954 + 0.44191 * (bottom + top) / 2).toFixed(3) + ')">' + uses + "</g></svg>";
+        '<g transform="matrix(' + digits.matrix.join(" ") + ')">' + digits.places.map(function (place) {
+          return '<use href="#bf-d-' + place.digit + '" x="' + place.x + '"/>';
+        }).join("") + "</g></svg>";
     }
     return '<span class="bf-badge">' + html + "</span>";
   }
@@ -579,19 +591,40 @@
     el.innerHTML = '<p class="bf-ticker-failed">The ownership numbers didn\'t load. Check your connection and reload the page.</p>';
   }
 
+  // ---- Sharing ----
+
+  // The button, which waits for a chart to share.
+  var SHARE = '<button type="button" class="bf-button bf-button-compact bf-ticker-share" aria-label="Share this chart" disabled>' +
+    '<i class="bi bi-box-arrow-up" aria-hidden="true"></i><span>Share</span></button>';
+
+  // Open the pop-up with a view (windowOf()'s) of some players as a picture. more: its title and
+  // note, and the query that brings a reader back to the same players.
+  function share(o, v, all, more) {
+    window.bfShare.open({
+      game: o.game, title: more.title || "", note: more.note || "",
+      link: "https://bitinthat.netlify.app" + window.location.pathname.replace(/\.html$/, "") + (more.query || ""),
+      times: v.times.slice(v.first, v.last + 1).map(function (t) { return Math.max(t, v.from); }), from: v.from, to: v.to,
+      players: all.map(function (series) {
+        var p = series.player;
+        return { name: p.name, position: p.position, badge: p.badge, values: series.values.slice(v.first, v.last + 1) };
+      })
+    });
+  }
+
   // ---- One player ----
 
   function player(el, o) {
     var game = null, series = null, v = null, asked = null, range = RANGES[RANGES.length - 1];
     el.classList.add("bf-ticker", "bf-ticker-one");
     el.innerHTML =
-      '<div class="bf-ticker-top"><div class="bf-ticker-name"></div><div class="bf-ticker-search"></div></div>' +
+      '<div class="bf-ticker-top"><div class="bf-ticker-name"></div><div class="bf-ticker-search"></div>' + SHARE + "</div>" +
       '<div class="bf-ticker-quote"><div class="bf-ticker-figures"></div><div class="bf-ticker-when"></div><div class="bf-ticker-status"></div></div>' +
       '<div class="bf-ticker-controls"><div></div></div><div></div><dl class="bf-ticker-stats"></dl>';
     function part(name) { return el.querySelector(".bf-ticker-" + name); }
     var figures = part("figures"), when = part("when");
     var draw = makePlot(el.children[3], point);
     rangePicker(part("controls").firstChild, range, function (picked) { range = picked; show(); });
+    part("share").addEventListener("click", function () { share(o, v, [series], { query: "?playerid=" + series.id }); });
 
     // The figures: at the snapshot pointed at, or the last.
     function point(index) {
@@ -620,6 +653,7 @@
         ["Season high", percent(Math.max.apply(null, all))], ["Season low", percent(Math.min.apply(null, all))], ["Biggest day", changeHtml(biggest)]
       ].map(function (stat) { return "<div><dt>" + stat[0] + "</dt><dd>" + stat[1] + "</dd></div>"; }).join("");
       draw(v);
+      part("share").disabled = false;
     }
 
     // The last player asked for wins, however long each takes to load.
@@ -665,16 +699,17 @@
 
   function compare(el, o) {
     var loading = null, game = null, all = [], clubs = [], v = null, alone = null, asked = null, range = RANGES[RANGES.length - 1];
-    var listeners = [];
+    var listeners = [], shared = null;
     el.classList.add("bf-ticker");
     el.innerHTML =
-      '<div class="bf-ticker-top"><div class="bf-ticker-name"><div><span class="bf-ticker-title"></span><span class="bf-ticker-sub"></span></div></div></div>' +
+      '<div class="bf-ticker-top"><div class="bf-ticker-name"><div><span class="bf-ticker-title"></span><span class="bf-ticker-sub"></span></div></div>' + SHARE + "</div>" +
       '<div class="bf-ticker-quote"><div class="bf-ticker-when"></div><div class="bf-ticker-status"></div></div>' +
       '<div class="bf-ticker-controls"><div></div></div><div></div><ul class="bf-ticker-keys"></ul>';
     function part(name) { return el.querySelector(".bf-ticker-" + name); }
     var keys = part("keys");
     var plot = makePlot(el.children[3], point);
     rangePicker(part("controls").firstChild, range, function (picked) { range = picked; draw(); });
+    part("share").addEventListener("click", function () { share(o, v, all, shared); });
 
     // Each player's figures: at the snapshot pointed at, or the last.
     function point(index) {
@@ -719,7 +754,8 @@
       return loading;
     }
 
-    function show(ids, title, note) {
+    // headline: the title of the chart's picture, where the page's own title isn't around it.
+    function show(ids, title, note, headline) {
       var asking = asked = ids.join();
       load().then(function () {
         return Promise.all(ids.map(function (id) { return game.series(String(id)); }));
@@ -749,6 +785,7 @@
         });
         part("title").textContent = title;
         part("sub").textContent = note || "";
+        shared = { title: headline || title, note: note };
         part("status").innerHTML = statusHtml(game);
         keys.innerHTML = all.map(function (series, n) {
           var swatch = clubs[n] ? "<span" + paint(clubs[n], "bf-ticker-swatch") + "></span>" :
@@ -761,6 +798,7 @@
           item.firstChild.addEventListener("click", function () { pickOut(all[n].id); });
         });
         draw();
+        part("share").disabled = false;
       }).catch(function (error) { failed(el, error); });
     }
     // listen(fn): fn hears, each time the chart draws, its range and moves: by player id, his
@@ -768,5 +806,8 @@
     return { show: show, listen: function (listener) { listeners.push(listener); } };
   }
 
-  window.bfTicker = { player: player, compare: compare, badge: badge };
+  window.bfTicker = {
+    player: player, compare: compare, badge: badge,
+    percent: percent, change: change, calendar: calendar, hourWords: hourWords, midnight: midnight, luminance: luminance, badgeDigits: badgeDigits
+  };
 })();

@@ -11,8 +11,8 @@ Run from the site's root after `quarto render`:
 (The first time, `uv run --with playwright playwright install chromium` fetches the browser.)
 
 A page fails if it doesn't load, asks for a file of the site's that isn't there, throws a script
-error, or should draw a chart or fill a table and doesn't. Each page is checked at a desktop's
-width and a phone's.
+error, should draw a chart or fill a table and doesn't, or has a Share button that makes no picture.
+Each page is checked at a desktop's width and a phone's.
 """
 
 from __future__ import annotations
@@ -43,12 +43,20 @@ PAGES = {
     "pricing/af_price_projector.html": [PLOTLY],
     "pricing/magic_numbers.html": [PLOTLY],
 }
+# The ownership charts' Share button, and the picture it makes.
+SHARE, PICTURE = ".bf-ticker-share", ".bf-share-picture img"
 SCREENS = {"desktop": (1280, 900), "phone": (390, 844)}
 
 
 class QuietHandler(http.server.SimpleHTTPRequestHandler):
     def log_message(self, *args) -> None:
         pass
+
+
+class Server(http.server.ThreadingHTTPServer):
+    # A page asks for more files at once than the usual queue of 5 holds, and Windows refuses the
+    # rest, so a script would now and then go missing from a page that is fine.
+    request_queue_size = 128
 
 
 def main() -> int:
@@ -59,7 +67,7 @@ def main() -> int:
     built = {str(page.relative_to(args.site).as_posix()) for page in args.site.rglob("*.html")}
     problems = [f"{page}: built, but this script doesn't check it" for page in sorted(built - set(PAGES))]
 
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(QuietHandler, directory=str(args.site)))
+    server = Server(("127.0.0.1", 0), functools.partial(QuietHandler, directory=str(args.site)))
     threading.Thread(target=server.serve_forever, daemon=True).start()
     base = f"http://127.0.0.1:{server.server_port}/"
 
@@ -86,6 +94,12 @@ def main() -> int:
                     page.wait_for_load_state("networkidle", timeout=5000)
                 if page.query_selector(".bf-ticker-failed"):
                     found.append("the ownership numbers didn't load")
+                elif CHART in wanted:
+                    try:
+                        page.click(SHARE, timeout=15000)
+                        page.wait_for_selector(PICTURE, timeout=15000)
+                    except PlaywrightTimeout:
+                        found.append("Share made no picture of the chart")
                 page.close()
                 problems += [f"{path} ({screen}): {problem}" for problem in dict.fromkeys(found)]
                 print(f"{'ok  ' if not found else 'FAIL'} {path} ({screen})")

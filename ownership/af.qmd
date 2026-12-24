@@ -3,6 +3,7 @@ title: "AFL Fantasy Player Selections"
 include-in-header:
   - text: |
       <script src="../assets/bf-ticker.js"></script>
+      <script src="../assets/bf-share.js"></script>
 ---
 
 ```{r}
